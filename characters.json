@@ -1,0 +1,437 @@
+[
+  {
+    "id": "刘长迭",
+    "name": "刘长迭",
+    "title": "远变真人",
+    "variants": [
+      {
+        "label": "远变真人",
+        "file": "刘长迭_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "孔婷云",
+    "name": "孔婷云",
+    "title": "",
+    "variants": [
+      {
+        "label": "孔婷云",
+        "file": "孔婷云_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "崔决吟",
+    "name": "崔决吟",
+    "title": "清凤真人",
+    "variants": [
+      {
+        "label": "清凤真人",
+        "file": "崔决吟_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "卫悬因",
+    "name": "卫悬因",
+    "title": "玄楼真人",
+    "variants": [
+      {
+        "label": "玄楼真人",
+        "file": "卫悬因_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "汀兰",
+    "name": "汀兰",
+    "title": "汀兰真人·易殊袖",
+    "variants": [
+      {
+        "label": "汀兰真人·易殊袖",
+        "file": "汀兰_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李渊修",
+    "name": "李渊修",
+    "title": "",
+    "variants": [
+      {
+        "label": "李渊修",
+        "file": "李渊修_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "宁婉",
+    "name": "宁婉",
+    "title": "秋湖真人",
+    "variants": [
+      {
+        "label": "秋湖真人",
+        "file": "宁婉_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "堇莲",
+    "name": "堇莲",
+    "title": "堇莲摩诃（与荡江同框）",
+    "variants": [
+      {
+        "label": "堇莲摩诃（与荡江同框）",
+        "file": "堇莲_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李玄岭",
+    "name": "李玄岭",
+    "title": "",
+    "variants": [
+      {
+        "label": "李玄岭",
+        "file": "李玄岭_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李清晓",
+    "name": "李清晓",
+    "title": "",
+    "variants": [
+      {
+        "label": "李清晓",
+        "file": "李清晓_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "尹歆雨",
+    "name": "尹歆雨",
+    "title": "况雨真人",
+    "variants": [
+      {
+        "label": "况雨真人",
+        "file": "尹歆雨_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "溪上翁",
+    "name": "溪上翁",
+    "title": "萧初庭",
+    "variants": [
+      {
+        "label": "萧初庭",
+        "file": "溪上翁_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "宁迢宵",
+    "name": "宁迢宵",
+    "title": "元素真人",
+    "variants": [
+      {
+        "label": "元素真人",
+        "file": "宁迢宵_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "空衡",
+    "name": "空衡",
+    "title": "",
+    "variants": [
+      {
+        "label": "空衡",
+        "file": "空衡_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "迟步梓",
+    "name": "迟步梓",
+    "title": "",
+    "variants": [
+      {
+        "label": "迟步梓",
+        "file": "迟步梓_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李玄宣",
+    "name": "李玄宣",
+    "title": "持盈保泰",
+    "variants": [
+      {
+        "label": "持盈保泰",
+        "file": "李玄宣_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李渊平",
+    "name": "李渊平",
+    "title": "",
+    "variants": [
+      {
+        "label": "李渊平",
+        "file": "李渊平_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李阙宛",
+    "name": "李阙宛",
+    "title": "",
+    "variants": [
+      {
+        "label": "李阙宛",
+        "file": "李阙宛_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李清虹",
+    "name": "李清虹",
+    "title": "长空危雀",
+    "variants": [
+      {
+        "label": "长空危雀·甲胄",
+        "file": "李清虹_pet.png"
+      },
+      {
+        "label": "长空危雀·素衣",
+        "file": "李清虹_v2_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李乌梢",
+    "name": "李乌梢",
+    "title": "",
+    "variants": [
+      {
+        "label": "李乌梢",
+        "file": "李乌梢_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李周巍",
+    "name": "李周巍",
+    "title": "明煌世子",
+    "variants": [
+      {
+        "label": "明煌世子·白袍",
+        "file": "李周巍_pet.png"
+      },
+      {
+        "label": "明煌世子·银甲",
+        "file": "李周巍_v2_pet.png"
+      },
+      {
+        "label": "明煌世子·玄甲",
+        "file": "李周巍_v3_pet.png"
+      },
+      {
+        "label": "乌晚魔罗法身",
+        "file": "李周巍_v4_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李渊蛟",
+    "name": "李渊蛟",
+    "title": "行气吞灵",
+    "variants": [
+      {
+        "label": "行气吞灵",
+        "file": "李渊蛟_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李通崖",
+    "name": "李通崖",
+    "title": "重海长鲸",
+    "variants": [
+      {
+        "label": "重海长鲸·青年",
+        "file": "李通崖_pet.png"
+      },
+      {
+        "label": "重海长鲸·中年",
+        "file": "李通崖_v2_pet.png"
+      },
+      {
+        "label": "重海长鲸·暮年",
+        "file": "李通崖_v3_pet.png"
+      },
+      {
+        "label": "重海长鲸·披氅",
+        "file": "李通崖_v4_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李曦峻",
+    "name": "李曦峻",
+    "title": "明松霜岭",
+    "variants": [
+      {
+        "label": "明松霜岭",
+        "file": "李曦峻_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李绛迁",
+    "name": "李绛迁",
+    "title": "",
+    "variants": [
+      {
+        "label": "李绛迁",
+        "file": "李绛迁_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李曦治",
+    "name": "李曦治",
+    "title": "彩徽云衢",
+    "variants": [
+      {
+        "label": "彩徽云衢",
+        "file": "李曦治_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李遂宁",
+    "name": "李遂宁",
+    "title": "",
+    "variants": [
+      {
+        "label": "李遂宁",
+        "file": "李遂宁_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李玄锋",
+    "name": "李玄锋",
+    "title": "金庚罡弦",
+    "variants": [
+      {
+        "label": "金庚罡弦",
+        "file": "李玄锋_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李尺泾",
+    "name": "李尺泾",
+    "title": "青穗剑仙",
+    "variants": [
+      {
+        "label": "青穗剑仙",
+        "file": "李尺泾_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李长湖",
+    "name": "李长湖",
+    "title": "",
+    "variants": [
+      {
+        "label": "李长湖",
+        "file": "李长湖_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李项平",
+    "name": "李项平",
+    "title": "避死延生",
+    "variants": [
+      {
+        "label": "避死延生",
+        "file": "李项平_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "陆江仙",
+    "name": "陆江仙",
+    "title": "",
+    "variants": [
+      {
+        "label": "陆江仙",
+        "file": "陆江仙_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "屠龙蹇",
+    "name": "屠龙蹇",
+    "title": "",
+    "variants": [
+      {
+        "label": "屠龙蹇",
+        "file": "屠龙蹇_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "白榕",
+    "name": "白榕",
+    "title": "",
+    "variants": [
+      {
+        "label": "白榕",
+        "file": "白榕_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李木田",
+    "name": "李木田",
+    "title": "",
+    "variants": [
+      {
+        "label": "李木田",
+        "file": "李木田_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李曦明",
+    "name": "李曦明",
+    "title": "谷风引火",
+    "variants": [
+      {
+        "label": "谷风引火",
+        "file": "李曦明_pet.png"
+      }
+    ]
+  },
+  {
+    "id": "李绛淳",
+    "name": "李绛淳",
+    "title": "",
+    "variants": [
+      {
+        "label": "李绛淳",
+        "file": "李绛淳_pet.png"
+      }
+    ]
+  }
+]

@@ -1,0 +1,102 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+/* Sprite + dock share one layout box so they never visually detach */
+#petStack {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  /* One compositor layer for the whole stack during window moves */
+  transform: translate3d(0, 0, 0);
+}
+
+#pet {
+  position: relative;
+  left: auto;
+  top: auto;
+  display: block;
+  image-rendering: auto;
+  pointer-events: auto;
+  cursor: grab;
+  /* No independent will-change/transform layer — that desyncs from the dock on Win */
+  transform: none;
+  will-change: auto;
+}
+
+#pet.dragging {
+  cursor: grabbing;
+}
+
+.dock {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  /* Solid fill — backdrop-filter on transparent Electron windows lags/detaches while dragging on Windows */
+  background: rgba(18, 18, 22, 0.88);
+  border: 1px solid rgba(212, 176, 106, 0.28);
+  -webkit-app-region: no-drag;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 5;
+  flex-shrink: 0;
+}
+
+.dock.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dock button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.08);
+  color: #f3f1ea;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.dock button:hover {
+  background: rgba(212, 176, 106, 0.22);
+  border-color: rgba(212, 176, 106, 0.45);
+}
+
+#dockGrok {
+  color: #e8c97a;
+  border-color: rgba(212, 176, 106, 0.4);
+}
+#dockGrok:hover {
+  background: rgba(212, 176, 106, 0.28);
+}

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>桌宠</title>
+  <link rel="stylesheet" href="pet.css" />
+</head>
+<body>
+  <div id="stage">
+    <div id="petStack">
+      <img id="pet" alt="" draggable="false" />
+      <div id="dock" class="dock" hidden>
+        <button type="button" id="dockToggle" title="显示/隐藏">👁</button>
+        <button type="button" id="dockVariant" title="切换造型">🎭</button>
+        <button type="button" id="dockGrok" title="打开 Grok Bot">✦</button>
+        <button type="button" id="dockManage" title="打开角色库">☰</button>
+      </div>
+    </div>
+  </div>
+  <script src="pet.js"></script>
+</body>
+</html>

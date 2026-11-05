@@ -1,0 +1,754 @@
+{
+  "roster": [
+    {
+      "index": 0,
+      "id": "刘长迭",
+      "name": "刘长迭",
+      "title": "远变真人",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/刘长迭_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "远变真人",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/刘长迭_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 1,
+      "id": "孔婷云",
+      "name": "孔婷云",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/孔婷云_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "孔婷云",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/孔婷云_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 2,
+      "id": "崔决吟",
+      "name": "崔决吟",
+      "title": "清凤真人",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/崔决吟_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "清凤真人",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/崔决吟_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 3,
+      "id": "卫悬因",
+      "name": "卫悬因",
+      "title": "玄楼真人",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/卫悬因_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "玄楼真人",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/卫悬因_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 4,
+      "id": "汀兰",
+      "name": "汀兰",
+      "title": "汀兰真人·易殊袖",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/汀兰_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "汀兰真人·易殊袖",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/汀兰_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 5,
+      "id": "李渊修",
+      "name": "李渊修",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李渊修_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李渊修",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李渊修_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 6,
+      "id": "宁婉",
+      "name": "宁婉",
+      "title": "秋湖真人",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/宁婉_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "秋湖真人",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/宁婉_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 7,
+      "id": "堇莲",
+      "name": "堇莲",
+      "title": "堇莲摩诃（与荡江同框）",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/堇莲_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "堇莲摩诃（与荡江同框）",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/堇莲_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 8,
+      "id": "李玄岭",
+      "name": "李玄岭",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李玄岭_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李玄岭",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李玄岭_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 9,
+      "id": "李清晓",
+      "name": "李清晓",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清晓_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李清晓",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清晓_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 10,
+      "id": "尹歆雨",
+      "name": "尹歆雨",
+      "title": "况雨真人",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/尹歆雨_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "况雨真人",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/尹歆雨_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 11,
+      "id": "溪上翁",
+      "name": "溪上翁",
+      "title": "萧初庭",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/溪上翁_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "萧初庭",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/溪上翁_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 12,
+      "id": "宁迢宵",
+      "name": "宁迢宵",
+      "title": "元素真人",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/宁迢宵_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "元素真人",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/宁迢宵_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 13,
+      "id": "空衡",
+      "name": "空衡",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/空衡_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "空衡",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/空衡_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 14,
+      "id": "迟步梓",
+      "name": "迟步梓",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/迟步梓_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "迟步梓",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/迟步梓_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 15,
+      "id": "李玄宣",
+      "name": "李玄宣",
+      "title": "持盈保泰",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李玄宣_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "持盈保泰",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李玄宣_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 16,
+      "id": "李渊平",
+      "name": "李渊平",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李渊平_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李渊平",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李渊平_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 17,
+      "id": "李阙宛",
+      "name": "李阙宛",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李阙宛_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李阙宛",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李阙宛_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 18,
+      "id": "李清虹",
+      "name": "李清虹",
+      "title": "长空危雀",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清虹_pet.png",
+      "variantCount": 2,
+      "variants": [
+        {
+          "index": 0,
+          "label": "长空危雀·甲胄",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清虹_pet.png",
+          "custom": false
+        },
+        {
+          "index": 1,
+          "label": "长空危雀·素衣",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清虹_v2_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 2
+    },
+    {
+      "index": 19,
+      "id": "李乌梢",
+      "name": "李乌梢",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李乌梢_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李乌梢",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李乌梢_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 20,
+      "id": "李周巍",
+      "name": "李周巍",
+      "title": "明煌世子",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李周巍_pet.png",
+      "variantCount": 4,
+      "variants": [
+        {
+          "index": 0,
+          "label": "明煌世子·白袍",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李周巍_pet.png",
+          "custom": false
+        },
+        {
+          "index": 1,
+          "label": "明煌世子·银甲",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李周巍_v2_pet.png",
+          "custom": false
+        },
+        {
+          "index": 2,
+          "label": "明煌世子·玄甲",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李周巍_v3_pet.png",
+          "custom": false
+        },
+        {
+          "index": 3,
+          "label": "乌晚魔罗法身",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李周巍_v4_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 4
+    },
+    {
+      "index": 21,
+      "id": "李渊蛟",
+      "name": "李渊蛟",
+      "title": "行气吞灵",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李渊蛟_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "行气吞灵",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李渊蛟_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 22,
+      "id": "李通崖",
+      "name": "李通崖",
+      "title": "重海长鲸",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李通崖_pet.png",
+      "variantCount": 4,
+      "variants": [
+        {
+          "index": 0,
+          "label": "重海长鲸·青年",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李通崖_pet.png",
+          "custom": false
+        },
+        {
+          "index": 1,
+          "label": "重海长鲸·中年",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李通崖_v2_pet.png",
+          "custom": false
+        },
+        {
+          "index": 2,
+          "label": "重海长鲸·暮年",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李通崖_v3_pet.png",
+          "custom": false
+        },
+        {
+          "index": 3,
+          "label": "重海长鲸·披氅",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李通崖_v4_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 4
+    },
+    {
+      "index": 23,
+      "id": "李曦峻",
+      "name": "李曦峻",
+      "title": "明松霜岭",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李曦峻_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "明松霜岭",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李曦峻_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 24,
+      "id": "李绛迁",
+      "name": "李绛迁",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李绛迁_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李绛迁",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李绛迁_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 25,
+      "id": "李曦治",
+      "name": "李曦治",
+      "title": "彩徽云衢",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李曦治_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "彩徽云衢",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李曦治_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 26,
+      "id": "李遂宁",
+      "name": "李遂宁",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李遂宁_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李遂宁",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李遂宁_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 27,
+      "id": "李玄锋",
+      "name": "李玄锋",
+      "title": "金庚罡弦",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李玄锋_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "金庚罡弦",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李玄锋_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 28,
+      "id": "李尺泾",
+      "name": "李尺泾",
+      "title": "青穗剑仙",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李尺泾_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "青穗剑仙",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李尺泾_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 29,
+      "id": "李长湖",
+      "name": "李长湖",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李长湖_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李长湖",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李长湖_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 30,
+      "id": "李项平",
+      "name": "李项平",
+      "title": "避死延生",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李项平_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "避死延生",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李项平_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 31,
+      "id": "陆江仙",
+      "name": "陆江仙",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/陆江仙_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "陆江仙",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/陆江仙_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 32,
+      "id": "屠龙蹇",
+      "name": "屠龙蹇",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/屠龙蹇_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "屠龙蹇",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/屠龙蹇_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 33,
+      "id": "白榕",
+      "name": "白榕",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/白榕_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "白榕",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/白榕_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 34,
+      "id": "李木田",
+      "name": "李木田",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李木田_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李木田",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李木田_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 35,
+      "id": "李曦明",
+      "name": "李曦明",
+      "title": "谷风引火",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李曦明_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "谷风引火",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李曦明_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 36,
+      "id": "李绛淳",
+      "name": "李绛淳",
+      "title": "",
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李绛淳_pet.png",
+      "variantCount": 1,
+      "variants": [
+        {
+          "index": 0,
+          "label": "李绛淳",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李绛淳_pet.png",
+          "custom": false
+        }
+      ],
+      "custom": false,
+      "builtinVariantCount": 1
+    },
+    {
+      "index": 37,
+      "id": "custom_demo",
+      "name": "自定义测试",
+      "title": "",
+      "custom": true,
+      "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清虹_pet.png",
+      "variantCount": 2,
+      "builtinVariantCount": 0,
+      "variants": [
+        {
+          "index": 0,
+          "label": "素衣",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清虹_pet.png",
+          "custom": true
+        },
+        {
+          "index": 1,
+          "label": "甲胄",
+          "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清虹_v2_pet.png",
+          "custom": true
+        }
+      ]
+    }
+  ],
+  "index": 37,
+  "variantIndex": 0,
+  "petVisible": true,
+  "alwaysOnTop": true,
+  "clickThrough": false,
+  "displayHeight": 420,
+  "hotkey": "Alt+Super+P",
+  "character": {
+    "id": "custom_demo",
+    "name": "自定义测试",
+    "title": "",
+    "petUrl": "file:///workspace/xuanjian/pet-native/assets/李清虹_pet.png",
+    "variantLabel": "素衣",
+    "variantCount": 2
+  },
+  "avatarCrops": {},
+  "grokUrl": "https://grok.com",
+  "grokBotUri": "grokbot://"
+}

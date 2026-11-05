@@ -1,0 +1,71 @@
+{
+  "name": "xuanjian-desktop-pet",
+  "version": "3.4.2",
+  "description": "玄鉴仙族 · 水墨桌宠（拖动锁窗 / 打开 Grok Bot / 自定义改名）",
+  "main": "src/main.js",
+  "author": "CC C",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win portable zip",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "build": {
+    "appId": "com.xuanjian.pet",
+    "productName": "玄鉴仙族桌宠",
+    "copyright": "玄鉴仙族",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "characters.json",
+      "package.json",
+      "build/icon.*"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "玄鉴仙族桌宠-${version}-${os}-${arch}.${ext}",
+      "signAndEditExecutable": false,
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "玄鉴仙族桌宠.exe"
+    },
+    "compression": "normal",
+    "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets"
+      },
+      {
+        "from": "characters.json",
+        "to": "characters.json"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

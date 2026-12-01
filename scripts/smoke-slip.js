@@ -84,8 +84,19 @@ app.whenReady().then(async () => {
   assert(expanded.memo === 'none', 'memo pane visible in tools');
   assert(!expanded.text.includes('去湖边') && !expanded.text.includes('尚无备忘'), 'task list inside tools');
   assert(expanded.restartHidden, 'restart shown before a round');
-  assert(expanded.internal.includes('is-cinnabar') && expanded.extend.includes('hollow'), 'single display seal');
+  assert(expanded.internal.includes('is-cinnabar') && expanded.extend.includes('hollow'), 'external-only seal');
   await shot('b-expanded');
+  await shot('seals-external');
+  await win.webContents.executeJavaScript(`document.getElementById('sealExtend').click()`);
+  await new Promise((r) => setTimeout(r, 200));
+  const extendedSeals = await win.webContents.executeJavaScript(`({
+    internal: document.getElementById('sealInternal').className,
+    extend: document.getElementById('sealExtend').className
+  })`);
+  assert(extendedSeals.extend.includes('is-cinnabar') && extendedSeals.internal.includes('hollow'), 'extend seal');
+  await shot('seals-extend');
+  await win.webContents.executeJavaScript(`document.getElementById('sealInternal').click()`);
+  await new Promise((r) => setTimeout(r, 200));
 
   await win.webContents.executeJavaScript(`document.getElementById('memoOpen').click()`);
   await new Promise((r) => setTimeout(r, 250));

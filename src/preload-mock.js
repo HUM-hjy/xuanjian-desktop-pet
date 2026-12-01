@@ -41,7 +41,7 @@ let tools = toolsLogic.loadState({
   ],
 }, Date.now());
 const listeners = { state: [], line: [], hardware: [] };
-let displays = { count: 1, secondaryCount: 0, hasSecondary: false, active: 'internal' };
+let displays = { count: 1, topology: 'external', active: 'external', activeExternal: 1, activeInternal: 0 };
 
 function view() {
   return toolsLogic.present(tools, Date.now(), displays);
@@ -86,22 +86,16 @@ contextBridge.exposeInMainWorld('petAPI', {
   },
   toolsAction: async (action) => {
     if (action && action.type === 'display') {
-      if (action.mode === 'extend' && !displays.hasSecondary) {
-        emit('line', { text: '未见副屏。' });
-        return view();
+      if (action.mode === 'extend') {
+        displays = { count: 2, topology: 'extend', active: 'extend', activeExternal: 1, activeInternal: 1 };
+      } else if (action.mode === 'external') {
+        if (!tools.externalWarningShown) {
+          const noted = toolsLogic.markExternalWarning(tools);
+          tools = noted.state;
+          if (noted.line) emit('line', { text: noted.line });
+        }
+        displays = { count: 1, topology: 'external', active: 'external', activeExternal: 1, activeInternal: 0 };
       }
-      if (action.mode === 'internal' && displays.hasSecondary && !tools.internalWarningShown) {
-        const noted = toolsLogic.markInternalWarning(tools);
-        tools = noted.state;
-        if (noted.line) emit('line', { text: noted.line });
-      }
-      if (action.mode === 'internal' && !displays.hasSecondary) return view();
-      displays = Object.assign({}, displays, {
-        hasSecondary: action.mode === 'extend',
-        secondaryCount: action.mode === 'extend' ? Math.max(1, displays.secondaryCount || 1) : 0,
-        count: action.mode === 'extend' ? 2 : 1,
-        active: action.mode === 'extend' ? 'extend' : 'internal',
-      });
       const next = view();
       emit('state', next);
       return next;

@@ -104,7 +104,7 @@ function defaultState() {
     status: 'idle',
     remainingMs: 25 * MIN,
     tasks: [],
-    internalWarningShown: false,
+    externalWarningShown: false,
     armed: null,
   };
 }
@@ -156,7 +156,7 @@ function loadState(raw, now) {
     status,
     remainingMs: Math.round(remainingMs),
     tasks,
-    internalWarningShown: !!raw.internalWarningShown,
+    externalWarningShown: !!raw.externalWarningShown,
     armed,
   };
 }
@@ -358,12 +358,8 @@ function present(state, now, displays) {
       overdue: t.dueAt <= clock,
     }))
     .sort((a, b) => a.dueAt - b.dueAt || (a.id < b.id ? -1 : 1));
-  const screenInfo = displays || {
-    count: 1,
-    secondaryCount: 0,
-    hasSecondary: false,
-    active: 'internal',
-  };
+  const screenInfo = displays || { count: 0, topology: 'unknown', active: null };
+  const active = screenInfo.active === 'external' || screenInfo.active === 'extend' ? screenInfo.active : null;
   return {
     focusMinutes: state.focusMinutes,
     breakMinutes: state.breakMinutes,
@@ -375,11 +371,10 @@ function present(state, now, displays) {
     nearest: tasks[0] || null,
     displays: {
       count: screenInfo.count || 0,
-      secondaryCount: screenInfo.secondaryCount || 0,
-      hasSecondary: !!screenInfo.hasSecondary,
-      active: screenInfo.hasSecondary ? 'extend' : 'internal',
+      topology: screenInfo.topology || 'unknown',
+      active,
     },
-    internalWarningShown: !!state.internalWarningShown,
+    externalWarningShown: !!state.externalWarningShown,
   };
 }
 
@@ -387,11 +382,11 @@ function focusRunning(state) {
   return !!(state && state.status === 'running' && state.phase === 'focus');
 }
 
-function markInternalWarning(state) {
-  if (state.internalWarningShown) return { state, line: null };
+function markExternalWarning(state) {
+  if (state.externalWarningShown) return { state, line: null };
   return {
-    state: Object.assign({}, state, { internalWarningShown: true }),
-    line: '副屏上的窗子，或会收回，或会不见。',
+    state: Object.assign({}, state, { externalWarningShown: true }),
+    line: '笔记本上的窗子，或会挪到外接屏。',
   };
 }
 
@@ -406,7 +401,7 @@ module.exports = {
   checkReminders,
   present,
   focusRunning,
-  markInternalWarning,
+  markExternalWarning,
   armReminders,
   parseWhen,
 };

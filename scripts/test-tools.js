@@ -256,57 +256,77 @@ check('edit, complete, and delete tasks', () => {
   assert.strictEqual(badWhen.error, 'bad-when');
 });
 
-check('display modes follow connected screens and never clone or retarget primary', async () => {
-  const one = displays.classifyDisplays([{ id: 1 }], 1);
-  assert.strictEqual(one.hasSecondary, false);
-  assert.strictEqual(one.active, 'internal');
-  const many = displays.classifyDisplays([{ id: 1 }, { id: 2 }, { id: 3 }], 1);
-  assert.strictEqual(many.secondaryCount, 2);
-  assert.strictEqual(many.active, 'extend');
+check('display modes: 主屏 is external-only, one active screen is not "no secondary"', async () => {
+  const laptop = displays.classifyDisplays([{ id: 1, internal: true }]);
+  assert.strictEqual(laptop.topology, 'laptop');
+  assert.strictEqual(laptop.active, null);
+  const externalOnly = displays.classifyDisplays([{ id: 2, internal: false }]);
+  assert.strictEqual(externalOnly.topology, 'external');
+  assert.strictEqual(externalOnly.active, 'external');
+  assert.strictEqual(externalOnly.count, 1);
+  const extended = displays.classifyDisplays([
+    { id: 1, internal: true },
+    { id: 2, internal: false },
+  ]);
+  assert.strictEqual(extended.active, 'extend');
+  const unknownSingle = displays.classifyDisplays([{ id: 9 }]);
+  assert.strictEqual(unknownSingle.active, null);
+
   const calls = [];
-  const noSecondary = await displays.switchDisplayMode({
+  const fromExternal = await displays.switchDisplayMode({
     mode: 'extend',
-    info: one,
-    platform: 'win32',
-    spawnSwitch: async (exe, args) => { calls.push([exe, args]); },
-  });
-  assert.strictEqual(noSecondary.code, 'no-secondary');
-  assert.strictEqual(calls.length, 0);
-  const already = await displays.switchDisplayMode({
-    mode: 'internal',
-    info: one,
-    platform: 'win32',
-    spawnSwitch: async () => { throw new Error('should not run'); },
-  });
-  assert.strictEqual(already.code, 'already-internal');
-  const win = await displays.switchDisplayMode({
-    mode: 'extend',
-    info: many,
-    platform: 'win32',
-    spawnSwitch: async (exe, args) => { calls.push(args.slice()); return exe; },
-  });
-  assert.strictEqual(win.code, 'switched');
-  assert.deepStrictEqual(calls[0], ['/extend']);
-  const internal = await displays.switchDisplayMode({
-    mode: 'internal',
-    info: many,
+    topology: externalOnly,
+    attached: { known: false, total: 0, internal: 0, external: 0 },
     platform: 'win32',
     spawnSwitch: async (_exe, args) => { calls.push(args.slice()); },
   });
-  assert.deepStrictEqual(calls[1], ['/internal']);
-  assert.ok(!JSON.stringify(calls).includes('clone'));
-  assert.ok(!JSON.stringify(calls).includes('external'));
-  const xCalls = [];
+  assert.strictEqual(fromExternal.code, 'switched');
+  assert.deepStrictEqual(calls[0], ['/extend']);
+
+  const toExternal = await displays.switchDisplayMode({
+    mode: 'external',
+    topology: extended,
+    attached: { known: true, total: 2, internal: 1, external: 1 },
+    platform: 'win32',
+    spawnSwitch: async (_exe, args) => { calls.push(args.slice()); },
+  });
+  assert.strictEqual(toExternal.code, 'switched');
+  assert.deepStrictEqual(calls[1], ['/external']);
+  assert.ok(!JSON.stringify(calls).includes('/internal'));
+  assert.ok(!JSON.stringify(calls).includes('/clone'));
+
+  const blankRisk = await displays.switchDisplayMode({
+    mode: 'external',
+    topology: laptop,
+    attached: { known: true, total: 1, internal: 1, external: 0 },
+    platform: 'win32',
+    spawnSwitch: async () => { throw new Error('must not switch'); },
+  });
+  assert.strictEqual(blankRisk.code, 'no-external');
+  assert.strictEqual(displays.failureLine('no-external'), '未见外接屏。');
+
+  const noOther = await displays.switchDisplayMode({
+    mode: 'extend',
+    topology: laptop,
+    attached: { known: true, total: 1, internal: 1, external: 0 },
+    platform: 'win32',
+    spawnSwitch: async () => { throw new Error('must not switch'); },
+  });
+  assert.strictEqual(noOther.code, 'no-other');
+
   const query = [
-    'Screen 0: minimum 320 x 200, current 1920 x 1080',
     'eDP-1 connected primary 1920x1080+0+0 (normal) 300mm x 200mm',
-    'HDMI-1 connected 1920x1080+1920+0 (normal) 500mm x 300mm',
-    'DP-1 connected 1920x1080+3840+0 (normal) 500mm x 300mm',
+    'HDMI-1 connected (normal left inverted right x axis y axis)',
     'HDMI-2 disconnected (normal)',
   ].join('\n');
+  const attached = displays.attachedFromXrandr(query);
+  assert.strictEqual(attached.internal, 1);
+  assert.strictEqual(attached.external, 1);
+  const xCalls = [];
   const linux = await displays.switchDisplayMode({
-    mode: 'extend',
-    info: many,
+    mode: 'external',
+    topology: extended,
+    attached,
     platform: 'linux',
     execFile: async (cmd, args) => {
       xCalls.push([cmd, args.slice()]);
@@ -315,29 +335,37 @@ check('display modes follow connected screens and never clone or retarget primar
     },
   });
   assert.strictEqual(linux.code, 'switched');
-  assert.deepStrictEqual(xCalls[1][1], ['--output', 'HDMI-1', '--auto', '--right-of', 'eDP-1']);
-  assert.deepStrictEqual(xCalls[2][1], ['--output', 'DP-1', '--auto', '--right-of', 'HDMI-1']);
+  assert.deepStrictEqual(xCalls[1][1], ['--output', 'HDMI-1', '--auto']);
+  assert.deepStrictEqual(xCalls[2][1], ['--output', 'eDP-1', '--off']);
   assert.ok(!JSON.stringify(xCalls).includes('--primary'));
-  const off = [];
-  await displays.switchDisplayMode({
-    mode: 'internal',
-    info: many,
+  assert.ok(!JSON.stringify(xCalls).includes('--off", "HDMI-1') && xCalls[2][1][1] === 'eDP-1');
+
+  const onlyLaptop = [
+    'eDP-1 connected primary 1920x1080+0+0 (normal) 300mm x 200mm',
+  ].join('\n');
+  const refused = await displays.switchDisplayMode({
+    mode: 'external',
+    topology: laptop,
+    attached: displays.attachedFromXrandr(onlyLaptop),
     platform: 'linux',
     execFile: async (cmd, args) => {
-      if (args[0] === '--query') return query;
-      off.push(args.slice());
-      return '';
+      if (args[0] === '--query') return onlyLaptop;
+      throw new Error('must not change outputs');
     },
   });
-  assert.deepStrictEqual(off[0], ['--output', 'HDMI-1', '--off']);
-  assert.deepStrictEqual(off[1], ['--output', 'DP-1', '--off']);
+  assert.strictEqual(refused.code, 'no-external');
+
+  const report = displays.parseMonitorReport('count 2\ntech 2147483648\ntech 10\n');
+  assert.strictEqual(report.known, true);
+  assert.strictEqual(report.internal, 1);
+  assert.strictEqual(report.external, 1);
 });
 
-check('internal warning is once', () => {
-  const first = tools.markInternalWarning(tools.loadState(null, Date.now()));
-  assert.ok(first.line && first.line.indexOf('副屏') >= 0);
-  assert.strictEqual(first.state.internalWarningShown, true);
-  const second = tools.markInternalWarning(first.state);
+check('external warning is once', () => {
+  const first = tools.markExternalWarning(tools.loadState(null, Date.now()));
+  assert.ok(first.line && first.line.indexOf('外接屏') >= 0);
+  assert.strictEqual(first.state.externalWarningShown, true);
+  const second = tools.markExternalWarning(first.state);
   assert.strictEqual(second.line, null);
 });
 

@@ -65,8 +65,8 @@
     sealWrap.hidden = mode !== 'seal';
     const active = state && state.displays ? state.displays.active : 'internal';
     const cinnabarSeal = mode === 'expanded';
-    sealInternal.classList.toggle('is-cinnabar', cinnabarSeal && active === 'internal');
-    sealInternal.classList.toggle('hollow', !(cinnabarSeal && active === 'internal'));
+    sealInternal.classList.toggle('is-cinnabar', cinnabarSeal && active === 'external');
+    sealInternal.classList.toggle('hollow', !(cinnabarSeal && active === 'external'));
     sealExtend.classList.toggle('is-cinnabar', cinnabarSeal && active === 'extend');
     sealExtend.classList.toggle('hollow', !(cinnabarSeal && active === 'extend'));
   }
@@ -504,7 +504,7 @@
 
   sealInternal.addEventListener('click', (e) => {
     e.stopPropagation();
-    act({ type: 'display', mode: 'internal' });
+    act({ type: 'display', mode: 'external' });
   });
   sealExtend.addEventListener('click', (e) => {
     e.stopPropagation();

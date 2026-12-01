@@ -985,12 +985,10 @@ function toolsFile() {
 
 function readDisplays() {
   try {
-    const all = screen.getAllDisplays();
-    const primary = screen.getPrimaryDisplay();
-    return displays.classifyDisplays(all, primary && primary.id);
+    return displays.classifyDisplays(screen.getAllDisplays());
   } catch (err) {
     console.warn('readDisplays failed', err);
-    return { count: 1, secondaryCount: 0, hasSecondary: false, active: 'internal' };
+    return { count: 0, topology: 'unknown', active: null, activeInternal: 0, activeExternal: 0 };
   }
 }
 
@@ -1095,34 +1093,53 @@ function spawnSwitch(exe, args) {
   });
 }
 
+let displayVerify = 0;
+
 async function onDisplayMode(mode) {
-  const info = readDisplays();
-  if (mode === 'extend' && !info.hasSecondary) {
-    emitLine('未见副屏。', false);
+  if (mode !== 'external' && mode !== 'extend') return presentTools();
+  const topology = readDisplays();
+  const attached = await displays.probeAttached({
+    platform: process.platform,
+    execFile: execText,
+  });
+  const plan = displays.planDisplaySwitch(mode, topology, attached);
+  if (!plan.proceed) {
+    const line = displays.failureLine(plan.code);
+    if (line) emitLine(line, false);
     return presentTools();
   }
-  if (mode === 'internal' && info.hasSecondary) {
-    const noted = toolsLogic.markInternalWarning(tools);
+  if (plan.warn) {
+    const noted = toolsLogic.markExternalWarning(tools);
     if (noted.line) {
       tools = noted.state;
       saveToolsNow();
       emitLine(noted.line, false);
     }
   }
-  if (mode === 'internal' && !info.hasSecondary) return presentTools();
   const result = await displays.switchDisplayMode({
     mode,
-    info,
+    topology,
+    attached,
     platform: process.platform,
     execFile: execText,
     spawnSwitch,
   });
   if (!result.ok) {
-    emitLine(result.code === 'no-secondary' ? '未见副屏。' : '屏未能换。', false);
+    const line = displays.failureLine(result.code);
+    if (line) emitLine(line, false);
+    return presentTools();
   }
+  const token = ++displayVerify;
   broadcastTools();
-  setTimeout(broadcastTools, 700);
-  setTimeout(broadcastTools, 1600);
+  [900, 1800].forEach((ms, i) => {
+    setTimeout(() => {
+      if (token !== displayVerify) return;
+      const now = readDisplays();
+      broadcastTools();
+      const ok = mode === 'external' ? now.active === 'external' : now.active === 'extend';
+      if (!ok && i === 1) emitLine('屏未能换。', false);
+    }, ms);
+  });
   return presentTools();
 }
 

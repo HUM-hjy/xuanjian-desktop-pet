@@ -12,10 +12,8 @@
   const labelFocus = document.getElementById('labelFocus');
   const labelBreak = document.getElementById('labelBreak');
   const pomoAction = document.getElementById('pomoAction');
+  const pomoRestart = document.getElementById('pomoRestart');
   const colPomo = document.getElementById('colPomo');
-  const colTask = document.getElementById('colTask');
-  const nearText = document.getElementById('nearText');
-  const nearTime = document.getElementById('nearTime');
   const taskList = document.getElementById('taskList');
   const taskForm = document.getElementById('taskForm');
   const taskAdd = document.getElementById('taskAdd');
@@ -25,6 +23,7 @@
 
   let state = null;
   let mode = 'collapsed';
+  let memoReturn = 'collapsed';
   let viewing = 'focus';
   let editing = false;
   let editingWhich = 'focus';
@@ -51,7 +50,7 @@
   function syncMode(prev, next) {
     const nowFocus = focusSession(next);
     const wasFocus = focusSession(prev);
-    if (nowFocus && !wasFocus) mode = 'seal';
+    if (nowFocus && !wasFocus && mode !== 'memo') mode = 'seal';
     if (!nowFocus && mode === 'seal') mode = 'collapsed';
     if (nowFocus && mode === 'collapsed') mode = 'seal';
   }
@@ -60,8 +59,9 @@
     const session = focusSession(state);
     if (mode === 'seal' && !session) mode = 'collapsed';
     slip.hidden = mode === 'seal';
-    slip.classList.toggle('is-collapsed', mode !== 'expanded' && mode !== 'seal');
+    slip.classList.toggle('is-collapsed', mode === 'collapsed');
     slip.classList.toggle('is-expanded', mode === 'expanded');
+    slip.classList.toggle('is-memo', mode === 'memo');
     sealWrap.hidden = mode !== 'seal';
     const active = state && state.displays ? state.displays.active : 'internal';
     const cinnabarSeal = mode === 'expanded';
@@ -74,6 +74,7 @@
   function displayWhich() {
     if (editing) return editingWhich;
     if (state && (state.status === 'running' || state.status === 'paused')) return state.phase === 'break' ? 'break' : 'focus';
+    if (state && state.status === 'idle' && (state.armed === 'focus' || state.armed === 'break')) return state.armed;
     return viewing === 'break' ? 'break' : 'focus';
   }
 
@@ -86,6 +87,8 @@
     if (!state) return F.formatMinutes(25);
     if (state.status === 'running' || state.status === 'paused') return F.formatClock(state.remainingMs);
     if (state.status === 'ended') return '00:00';
+    if (state.armed === 'break') return F.formatMinutes(state.breakMinutes);
+    if (state.armed === 'focus') return F.formatMinutes(state.focusMinutes);
     return F.formatMinutes(state.focusMinutes);
   }
 
@@ -114,23 +117,13 @@
     digits.hidden = editing;
     digitsInput.hidden = !editing;
     pomoAction.textContent = actionText();
+    const inRound = !!(state && (state.status === 'running' || state.status === 'paused'));
+    pomoRestart.hidden = !inRound;
     colPomo.textContent = liveClock();
     sealTime.textContent = state && (state.status === 'running' || state.status === 'paused')
       ? F.formatClock(state.remainingMs)
       : digitText();
     seal.dataset.paused = state && state.status === 'paused' ? '1' : '0';
-    const nearest = state && state.nearest;
-    if (!nearest) {
-      nearText.textContent = '尚无期限';
-      nearTime.textContent = '';
-      colTask.classList.remove('is-overdue');
-      colTask.removeAttribute('title');
-    } else {
-      nearText.textContent = nearest.text;
-      nearTime.textContent = F.formatTaskWhen(nearest.date, nearest.time);
-      colTask.classList.toggle('is-overdue', !!nearest.overdue);
-      colTask.title = nearest.text;
-    }
   }
 
   function taskSignature(tasks) {
@@ -148,7 +141,7 @@
     if (!tasks.length) {
       const li = document.createElement('li');
       li.className = 'task-empty';
-      li.textContent = '尚无期限';
+      li.textContent = '尚无备忘';
       taskList.appendChild(li);
     } else {
       tasks.forEach((task) => {
@@ -207,6 +200,7 @@
     if (prev && prev.status !== 'ended' && next.status === 'ended') {
       viewing = next.phase === 'focus' ? 'break' : 'focus';
     }
+    if (next.armed === 'focus' || next.armed === 'break') viewing = next.armed;
     state = next;
     syncMode(prev, next);
     render();
@@ -250,18 +244,35 @@
     document.getElementById('taskDate').value = seed.date || '';
     document.getElementById('taskTime').value = seed.time || '';
     document.getElementById('taskText').value = seed.text || '';
+    document.getElementById('formKicker').textContent = task ? '改一句' : '添一笔';
     document.getElementById('taskSave').textContent = '记下';
     taskError.hidden = true;
     taskForm.hidden = false;
     taskAdd.hidden = true;
+    taskList.hidden = true;
     queueFit();
-    document.getElementById('taskText').focus();
+    const focusEl = task ? document.getElementById('taskText') : document.getElementById('taskDate');
+    if (focusEl) focusEl.focus();
+  }
+
+  function openMemo(from) {
+    memoReturn = from === 'expanded' ? 'expanded' : 'collapsed';
+    mode = 'memo';
+    render();
+  }
+
+  function closeMemo() {
+    mode = memoReturn === 'expanded' ? 'expanded' : 'collapsed';
+    if (focusSession(state) && mode !== 'expanded') mode = 'seal';
+    closeForm();
+    render();
   }
 
   function closeForm() {
     formMode = null;
     taskForm.hidden = true;
     taskAdd.hidden = false;
+    taskList.hidden = false;
     taskError.hidden = true;
     queueFit();
   }
@@ -383,9 +394,22 @@
   sealWrap.addEventListener('dblclick', (e) => e.stopPropagation());
 
   document.querySelector('.slip-collapsed').addEventListener('click', (e) => {
-    if (e.target.closest('#colPomo')) return;
+    if (e.target.closest('#colPomo, #memoOpenCollapsed')) return;
     mode = 'expanded';
     render();
+  });
+
+  document.getElementById('memoOpenCollapsed').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openMemo('collapsed');
+  });
+  document.getElementById('memoOpen').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openMemo('expanded');
+  });
+  document.getElementById('memoClose').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeMemo();
   });
 
   colPomo.addEventListener('click', (e) => {
@@ -432,10 +456,29 @@
     e.stopPropagation();
     act({ type: 'toggle' });
   });
+  pomoRestart.addEventListener('click', (e) => {
+    e.stopPropagation();
+    act({ type: 'restart' });
+  });
 
+  let sealTimer = 0;
   seal.addEventListener('click', (e) => {
     e.stopPropagation();
-    act({ type: 'toggle' });
+    if (sealTimer) {
+      clearTimeout(sealTimer);
+      sealTimer = 0;
+      mode = 'expanded';
+      render();
+      return;
+    }
+    sealTimer = window.setTimeout(() => {
+      sealTimer = 0;
+      act({ type: 'toggle' });
+    }, 260);
+  });
+  seal.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
   });
 
   taskAdd.addEventListener('click', (e) => {

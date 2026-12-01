@@ -13,7 +13,7 @@
     <div id="petStack">
       <img id="pet" alt="" draggable="false" />
       <div id="sealWrap" class="seal-wrap" hidden>
-        <button type="button" id="seal" class="focus-seal" aria-label="暂停或继续"><span id="sealTime">25:00</span></button>
+        <button type="button" id="seal" class="focus-seal" aria-label="单击暂停，双击展开"><span id="sealTime">25:00</span></button>
       </div>
       <div id="dock" class="dock" hidden>
         <button type="button" id="dockToggle" title="显示/隐藏">👁</button>
@@ -24,14 +24,12 @@
     </div>
     <section id="slip" class="slip is-collapsed" hidden aria-label="笺">
       <div class="slip-collapsed">
-        <div class="col-task" id="colTask">
-          <span id="nearText" class="near-text">尚无期限</span>
-          <span id="nearTime" class="near-time"></span>
-        </div>
+        <button type="button" id="memoOpenCollapsed" class="memo-mark" aria-label="打开备忘">备</button>
         <span class="col-rule"></span>
         <button type="button" id="colPomo" class="col-pomo">25:00</button>
       </div>
       <div class="slip-expanded">
+        <button type="button" id="memoOpen" class="memo-mark memo-mark-corner" aria-label="打开备忘">备</button>
         <button type="button" id="collapseBtn" class="collapse-word">收</button>
         <div class="pomo">
           <div class="pomo-labels">
@@ -40,21 +38,10 @@
           </div>
           <button type="button" id="digits" class="digits">25:00</button>
           <input id="digitsInput" class="digits-input" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="分钟" hidden />
-          <button type="button" id="pomoAction" class="pomo-action">开始</button>
-        </div>
-        <div class="task-scroll" id="taskScroll">
-          <ul class="task-list" id="taskList"></ul>
-          <form id="taskForm" class="task-form" hidden>
-            <input id="taskDate" type="text" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" aria-label="日期" placeholder="日期" />
-            <input id="taskTime" type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" aria-label="时刻" placeholder="时刻" />
-            <input id="taskText" type="text" maxlength="80" autocomplete="off" aria-label="一句" placeholder="一句" />
-            <p id="taskError" class="task-error" hidden></p>
-            <div class="form-actions">
-              <button type="submit" id="taskSave">记下</button>
-              <button type="button" id="taskCancel">取消</button>
-            </div>
-          </form>
-          <button type="button" id="taskAdd" class="add-task">添一笔</button>
+          <div class="pomo-actions">
+            <button type="button" id="pomoAction" class="pomo-action">开始</button>
+            <button type="button" id="pomoRestart" class="pomo-action pomo-restart" hidden>重启</button>
+          </div>
         </div>
         <div class="hw" id="hw">
           <div class="hw-row"><span class="hw-label">处理器</span><span class="hw-num" id="hwCpu">—</span><span class="hw-spark" id="sparkCpu"></span></div>
@@ -65,6 +52,38 @@
         <div class="seals">
           <button type="button" id="sealInternal" class="mini-seal hollow"><span>主<br>屏</span></button>
           <button type="button" id="sealExtend" class="mini-seal hollow"><span>扩<br>展</span></button>
+        </div>
+      </div>
+      <div class="slip-memo">
+        <div class="memo-bar">
+          <span class="memo-title">备忘</span>
+          <button type="button" id="memoClose" class="collapse-word memo-close">收</button>
+        </div>
+        <div class="task-scroll" id="taskScroll">
+          <ul class="task-list" id="taskList"></ul>
+          <form id="taskForm" class="task-form" hidden>
+            <p class="form-kicker" id="formKicker">添一笔</p>
+            <label class="field">
+              <span class="field-label">日期</span>
+              <span class="field-hint">年-月-日</span>
+              <input id="taskDate" type="text" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span class="field-label">时刻</span>
+              <span class="field-hint">时:分</span>
+              <input id="taskTime" type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span class="field-label">一句</span>
+              <textarea id="taskText" maxlength="80" rows="3" autocomplete="off"></textarea>
+            </label>
+            <p id="taskError" class="task-error" hidden></p>
+            <div class="form-actions">
+              <button type="submit" id="taskSave">记下</button>
+              <button type="button" id="taskCancel">取消</button>
+            </div>
+          </form>
+          <button type="button" id="taskAdd" class="add-task">添一笔</button>
         </div>
       </div>
     </section>

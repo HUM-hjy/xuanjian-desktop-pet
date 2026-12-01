@@ -7,6 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
+    "test": "node scripts/test-tools.js",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win portable zip",
     "dist:dir": "electron-builder --win dir"

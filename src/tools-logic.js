@@ -105,6 +105,7 @@ function defaultState() {
     remainingMs: 25 * MIN,
     tasks: [],
     internalWarningShown: false,
+    armed: null,
   };
 }
 
@@ -145,6 +146,8 @@ function loadState(raw, now) {
   const tasks = Array.isArray(raw.tasks)
     ? raw.tasks.map((t) => sanitizeTask(t, clock)).filter(Boolean)
     : [];
+  let armed = null;
+  if (status === 'idle' && (raw.armed === 'focus' || raw.armed === 'break')) armed = raw.armed;
   return {
     v: 1,
     focusMinutes,
@@ -154,6 +157,7 @@ function loadState(raw, now) {
     remainingMs: Math.round(remainingMs),
     tasks,
     internalWarningShown: !!raw.internalWarningShown,
+    armed,
   };
 }
 
@@ -192,6 +196,20 @@ function toggle(state) {
         phase,
         status: 'running',
         remainingMs: minutes * MIN,
+        armed: null,
+      }),
+      events: [],
+    };
+  }
+  if (state.status === 'idle' && (state.armed === 'focus' || state.armed === 'break')) {
+    const phase = state.armed;
+    const minutes = phase === 'break' ? state.breakMinutes : state.focusMinutes;
+    return {
+      state: Object.assign({}, state, {
+        phase,
+        status: 'running',
+        remainingMs: minutes * MIN,
+        armed: null,
       }),
       events: [],
     };
@@ -201,6 +219,24 @@ function toggle(state) {
       phase: 'focus',
       status: 'running',
       remainingMs: state.focusMinutes * MIN,
+      armed: null,
+    }),
+    events: [],
+  };
+}
+
+function restart(state) {
+  if (!state || (state.status !== 'running' && state.status !== 'paused')) {
+    return { state, events: [], error: 'not-in-round' };
+  }
+  const phase = state.phase === 'break' ? 'break' : 'focus';
+  const minutes = phase === 'break' ? state.breakMinutes : state.focusMinutes;
+  return {
+    state: Object.assign({}, state, {
+      phase,
+      status: 'idle',
+      remainingMs: minutes * MIN,
+      armed: phase,
     }),
     events: [],
   };
@@ -267,6 +303,7 @@ function removeTask(state, id) {
 function reduce(state, action, now) {
   const type = action && action.type;
   if (type === 'toggle') return toggle(state);
+  if (type === 'restart') return restart(state);
   if (type === 'set-minutes') return setMinutes(state, action.which, action.minutes);
   if (type === 'add-task') return addTask(state, action, now);
   if (type === 'update-task') return updateTask(state, action, now);
@@ -333,6 +370,7 @@ function present(state, now, displays) {
     phase: state.phase,
     status: state.status,
     remainingMs: Math.max(0, Math.round(state.remainingMs)),
+    armed: state.armed === 'break' || state.armed === 'focus' ? state.armed : null,
     tasks,
     nearest: tasks[0] || null,
     displays: {

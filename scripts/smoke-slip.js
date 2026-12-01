@@ -48,112 +48,107 @@ app.whenReady().then(async () => {
     console.log('wrote', file, JSON.stringify(img.getSize()));
   }
 
-  const fonts = await win.webContents.executeJavaScript(`(async () => {
-    await document.fonts.load('500 36px "Noto Serif SC"');
-    await document.fonts.load('600 13px "Noto Serif SC"');
-    const digits = getComputedStyle(document.getElementById('colPomo'));
-    const seal = getComputedStyle(document.getElementById('seal'));
-    return {
-      serif: document.fonts.check('500 36px "Noto Serif SC"'),
-      serifBold: document.fonts.check('600 13px "Noto Serif SC"'),
-      sans: document.fonts.check('400 12px "Noto Sans SC"'),
-      pet: document.getElementById('pet').naturalWidth,
-      slip: document.getElementById('slip').className,
-      clock: document.getElementById('colPomo').textContent,
-      near: document.getElementById('nearText').textContent,
-      clockFont: digits.fontFamily,
-      clockSize: digits.fontSize,
-      sealHidden: document.getElementById('sealWrap').hidden,
-      sealBg: seal.backgroundColor,
-      formHidden: document.getElementById('taskForm').hidden
-    };
+  function assert(cond, message) {
+    if (!cond) throw new Error(message);
+  }
+
+  const collapsed = await win.webContents.executeJavaScript(`(() => {
+    const text = document.querySelector('.slip-collapsed').innerText;
+    const memo = getComputedStyle(document.querySelector('.slip-memo')).display;
+    return { text, memo, cls: document.getElementById('slip').className };
   })()`);
-  console.log('boot', JSON.stringify(fonts));
-  await shot('01-collapsed');
+  console.log('collapsed', JSON.stringify(collapsed));
+  assert(!collapsed.text.includes('尚无'), 'collapsed shows memo empty copy');
+  assert(!collapsed.text.includes('去湖边'), 'collapsed shows a task');
+  assert(collapsed.memo === 'none', 'memo visible while collapsed');
+  assert(collapsed.text.includes('备') && collapsed.text.includes('25:00'), 'collapsed pomo line');
+  await shot('a-collapsed');
 
   await win.webContents.executeJavaScript(`document.querySelector('.slip-collapsed').click()`);
-  await new Promise((r) => setTimeout(r, 350));
+  await new Promise((r) => setTimeout(r, 300));
   const expanded = await win.webContents.executeJavaScript(`(() => {
-    const d = getComputedStyle(document.getElementById('digits'));
-    const tick = getComputedStyle(document.querySelector('.tick'));
-    const ext = getComputedStyle(document.getElementById('sealExtend'));
-    const inn = getComputedStyle(document.getElementById('sealInternal'));
-    const hw = getComputedStyle(document.getElementById('hw'));
+    const memo = getComputedStyle(document.querySelector('.slip-memo')).display;
+    const tasks = document.querySelectorAll('.task').length;
+    const visibleTasks = getComputedStyle(document.getElementById('taskList')).display;
     return {
-      digitsSize: d.fontSize,
-      digitsFont: d.fontFamily,
-      digitsWeight: d.fontWeight,
-      formHidden: document.getElementById('taskForm').hidden,
-      sealHidden: document.getElementById('sealWrap').hidden,
-      tickBorder: tick.borderTopWidth + ' ' + tick.borderTopColor,
-      extendBg: ext.backgroundColor,
-      internalBg: inn.backgroundColor,
-      extendRadius: ext.borderRadius,
-      internalClass: document.getElementById('sealInternal').className,
-      extendClass: document.getElementById('sealExtend').className,
-      del: document.querySelector('.task-del') ? document.querySelector('.task-del').textContent : '',
-      hwDisplay: hw.display,
-      gpu: document.getElementById('hwGpu').textContent
+      memo,
+      tasks,
+      restartHidden: document.getElementById('pomoRestart').hidden,
+      action: document.getElementById('pomoAction').textContent,
+      internal: document.getElementById('sealInternal').className,
+      extend: document.getElementById('sealExtend').className,
+      text: document.querySelector('.slip-expanded').innerText
     };
   })()`);
   console.log('expanded', JSON.stringify(expanded));
-  await shot('02-expanded');
+  assert(expanded.memo === 'none', 'memo pane visible in tools');
+  assert(!expanded.text.includes('去湖边') && !expanded.text.includes('尚无备忘'), 'task list inside tools');
+  assert(expanded.restartHidden, 'restart shown before a round');
+  assert(expanded.internal.includes('is-cinnabar') && expanded.extend.includes('hollow'), 'single display seal');
+  await shot('b-expanded');
 
-  const probe = await win.webContents.executeJavaScript(`
-    new Promise((resolve) => {
-      let dragged = false;
-      document.getElementById('pet').addEventListener('mousedown', () => { dragged = true; });
-      const digits = document.getElementById('digits');
-      digits.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: 8, clientY: 8 }));
-      digits.click();
-      const input = document.getElementById('digitsInput');
-      const opened = !input.hidden;
-      input.value = '12';
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      const tick = document.querySelector('.tick');
-      if (tick) {
-        tick.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
-      }
-      setTimeout(() => resolve({
-        dragged,
-        opened,
-        editingAfter: !input.hidden,
-        digits: document.getElementById('digits').textContent,
-        tasks: document.querySelectorAll('.task').length,
-        gpu: document.getElementById('hwGpu').textContent,
-        cpu: document.getElementById('hwCpu').textContent,
-        net: document.getElementById('hwNet').textContent,
-        cinnabar: document.querySelectorAll('.mini-seal.is-cinnabar').length,
-        hwVisible: getComputedStyle(document.getElementById('hw')).display
-      }), 250);
-    })
-  `);
-  console.log('probe', JSON.stringify(probe));
-  await shot('03-after-edit');
+  await win.webContents.executeJavaScript(`document.getElementById('memoOpen').click()`);
+  await new Promise((r) => setTimeout(r, 250));
+  const memoItems = await win.webContents.executeJavaScript(`({
+    cls: document.getElementById('slip').className,
+    text: document.querySelector('.slip-memo').innerText,
+    tools: getComputedStyle(document.querySelector('.slip-expanded')).display
+  })`);
+  console.log('memo-items', JSON.stringify(memoItems));
+  assert(memoItems.cls.includes('is-memo'), 'memo did not open');
+  assert(memoItems.tools === 'none', 'tools still visible in memo');
+  assert(memoItems.text.includes('去湖边'), 'saved task missing');
+  await shot('c-memo-items');
 
+  await win.webContents.executeJavaScript(`document.getElementById('taskAdd').click()`);
+  await new Promise((r) => setTimeout(r, 200));
+  const form = await win.webContents.executeJavaScript(`({
+    labels: Array.from(document.querySelectorAll('.field-label')).map((n) => n.textContent),
+    hints: Array.from(document.querySelectorAll('.field-hint')).map((n) => n.textContent),
+    kicker: document.getElementById('formKicker').textContent
+  })`);
+  console.log('form', JSON.stringify(form));
+  assert(form.labels.join(',') === '日期,时刻,一句', 'form labels');
+  await shot('d-form');
+  await win.webContents.executeJavaScript(`document.getElementById('taskCancel').click()`);
+  await new Promise((r) => setTimeout(r, 150));
+
+  await win.webContents.executeJavaScript(`document.querySelector('.tick').click()`);
+  await new Promise((r) => setTimeout(r, 200));
+  const memoEmpty = await win.webContents.executeJavaScript(`document.querySelector('.slip-memo').innerText`);
+  console.log('memo-empty', memoEmpty);
+  assert(memoEmpty.includes('尚无备忘'), 'empty memo copy');
+  await shot('c-memo-empty');
+
+  await win.webContents.executeJavaScript(`document.getElementById('memoClose').click()`);
+  await new Promise((r) => setTimeout(r, 200));
   await win.webContents.executeJavaScript(`document.getElementById('pomoAction').click()`);
   await new Promise((r) => setTimeout(r, 300));
   const seal = await win.webContents.executeJavaScript(`({
-    seal: !document.getElementById('sealWrap').hidden,
-    slipHidden: document.getElementById('slip').hidden,
-    text: document.getElementById('sealTime').textContent,
-    kids: document.getElementById('sealWrap').textContent.replace(/\\s+/g, ''),
-    radius: getComputedStyle(document.getElementById('seal')).borderRadius,
-    miniCinnabar: document.querySelectorAll('.mini-seal.is-cinnabar').length,
-    sealBg: getComputedStyle(document.getElementById('seal')).backgroundColor
+    hidden: document.getElementById('slip').hidden,
+    kids: document.getElementById('sealWrap').innerText.replace(/\\s+/g, ''),
+    radius: getComputedStyle(document.getElementById('seal')).borderRadius
   })`);
   console.log('seal', JSON.stringify(seal));
-  await shot('04-seal');
+  assert(seal.hidden && seal.kids === '25:00' && seal.radius === '0px', 'focus seal is not a clean chop');
+  await shot('f-focus-seal');
 
-  await win.webContents.executeJavaScript(`document.getElementById('seal').click()`);
+  await win.webContents.executeJavaScript(`
+    document.getElementById('seal').click();
+    document.getElementById('seal').click();
+  `);
   await new Promise((r) => setTimeout(r, 200));
-  const paused = await win.webContents.executeJavaScript(`({
-    text: document.getElementById('sealTime').textContent,
-    paused: document.getElementById('seal').dataset.paused,
-    slipHidden: document.getElementById('slip').hidden
+  const restart = await win.webContents.executeJavaScript(`({
+    cls: document.getElementById('slip').className,
+    action: document.getElementById('pomoAction').textContent,
+    restart: document.getElementById('pomoRestart').hidden ? '' : document.getElementById('pomoRestart').textContent,
+    memo: getComputedStyle(document.querySelector('.slip-memo')).display
   })`);
-  console.log('paused', JSON.stringify(paused));
-  await shot('05-paused');
+  console.log('restart', JSON.stringify(restart));
+  assert(restart.cls.includes('is-expanded'), 'double-click did not open the slip');
+  assert(restart.action === '暂停' && restart.restart === '重启', 'restart missing beside pause');
+  assert(restart.memo === 'none', 'memo opened with the tools');
+  await shot('e-restart');
 
   app.quit();
 }).catch((err) => {

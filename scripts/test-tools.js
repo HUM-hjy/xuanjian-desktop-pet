@@ -100,6 +100,56 @@ check('pause resume and do not auto-start the next phase', () => {
   assert.strictEqual(again.phase, 'focus');
 });
 
+check('restart restores the current phase and stops', () => {
+  let state = tools.reduce(tools.loadState(null, Date.now()), { type: 'set-minutes', which: 'focus', minutes: 40 }, Date.now()).state;
+  state = tools.reduce(state, { type: 'set-minutes', which: 'break', minutes: 9 }, Date.now()).state;
+  state = tools.reduce(state, { type: 'toggle' }, Date.now()).state;
+  state = tools.tick(state, 2500).state;
+  assert.strictEqual(state.phase, 'focus');
+  assert.strictEqual(state.status, 'running');
+  assert.ok(state.remainingMs < 40 * 60000);
+  const restarted = tools.reduce(state, { type: 'restart' }, Date.now());
+  assert.strictEqual(restarted.state.status, 'idle');
+  assert.strictEqual(restarted.state.phase, 'focus');
+  assert.strictEqual(restarted.state.armed, 'focus');
+  assert.strictEqual(restarted.state.remainingMs, 40 * 60000);
+  assert.strictEqual(tools.focusRunning(restarted.state), false);
+  const again = tools.reduce(restarted.state, { type: 'toggle' }, Date.now()).state;
+  assert.strictEqual(again.phase, 'focus');
+  assert.strictEqual(again.status, 'running');
+  assert.strictEqual(again.remainingMs, 40 * 60000);
+  assert.strictEqual(again.armed, null);
+
+  let brk = tools.reduce(again, { type: 'toggle' }, Date.now()).state;
+  assert.strictEqual(brk.status, 'paused');
+  brk = Object.assign({}, brk, { phase: 'break', remainingMs: 1000 });
+  const resetBreak = tools.reduce(brk, { type: 'restart' }, Date.now());
+  assert.strictEqual(resetBreak.state.phase, 'break');
+  assert.strictEqual(resetBreak.state.status, 'idle');
+  assert.strictEqual(resetBreak.state.armed, 'break');
+  assert.strictEqual(resetBreak.state.remainingMs, 9 * 60000);
+  const startBreak = tools.reduce(resetBreak.state, { type: 'toggle' }, Date.now()).state;
+  assert.strictEqual(startBreak.phase, 'break');
+  assert.strictEqual(startBreak.status, 'running');
+  assert.strictEqual(startBreak.remainingMs, 9 * 60000);
+
+  const idle = tools.loadState(null, Date.now());
+  const refused = tools.reduce(idle, { type: 'restart' }, Date.now());
+  assert.strictEqual(refused.error, 'not-in-round');
+  assert.strictEqual(refused.state.status, 'idle');
+  assert.strictEqual(refused.state.phase, 'focus');
+
+  const ended = Object.assign({}, idle, { status: 'ended', phase: 'focus', remainingMs: 0 });
+  const refusedEnd = tools.reduce(ended, { type: 'restart' }, Date.now());
+  assert.strictEqual(refusedEnd.error, 'not-in-round');
+  assert.strictEqual(refusedEnd.state.phase, 'focus');
+
+  const stored = tools.loadState(resetBreak.state, Date.now());
+  assert.strictEqual(stored.status, 'idle');
+  assert.strictEqual(stored.armed, 'break');
+  assert.strictEqual(stored.remainingMs, 9 * 60000);
+});
+
 check('a suspend gap does not consume the round', () => {
   const state = tools.reduce(tools.loadState(null, Date.now()), { type: 'toggle' }, Date.now()).state;
   const slept = tools.tick(state, 20000);

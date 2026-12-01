@@ -11,11 +11,16 @@ const {
   screen,
   shell,
   dialog,
+  powerSaveBlocker,
+  Notification,
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const { spawn, execSync } = require('child_process');
+const { spawn, execSync, execFile } = require('child_process');
+const toolsLogic = require('./tools-logic');
+const hardware = require('./hardware');
+const displays = require('./displays');
 
 const DEFAULT_HEIGHT = 420;
 const DEFAULT_HOTKEY = 'Alt+Super+P';
@@ -460,6 +465,7 @@ function createPetWindow(savedPos) {
   petWin.on('moved', () => saveSettings());
   petWin.once('ready-to-show', () => {
     sendPetState();
+    broadcastTools();
     if (petVisible) petWin.showInactive();
     else petWin.hide();
   });
@@ -734,7 +740,13 @@ function registerIpc() {
     if (!petWin || petWin.isDestroyed()) return;
     const w = Math.max(80, Math.round(width));
     const h = Math.max(80, Math.round(height));
-    const [x, y] = petWin.getPosition();
+    let [x, y] = petWin.getPosition();
+    const display = screen.getDisplayMatching({ x, y, width: w, height: h });
+    const wa = display.workArea;
+    if (x + w > wa.x + wa.width) x = Math.max(wa.x, wa.x + wa.width - w);
+    if (y + h > wa.y + wa.height) y = Math.max(wa.y, wa.y + wa.height - h);
+    if (x < wa.x) x = wa.x;
+    if (y < wa.y) y = wa.y;
     petWin.setBounds({ x, y, width: w, height: h }, false);
   });
   ipcMain.on('pet:drag', (_e, { dx, dy }) => {
@@ -763,13 +775,21 @@ function registerIpc() {
   ipcMain.on('manager:set-height', (_e, h) => setDisplayHeight(h));
   ipcMain.on('manager:set-always-on-top', (_e, v) => setAlwaysOnTop(v));
   ipcMain.on('manager:set-click-through', (_e, v) => setClickThrough(v));
-  ipcMain.on('pet:set-ignore', (_e, ignore) => {
+  ipcMain.on('pet:set-ignore', (_e, ignore, meta) => {
     if (!petWin || petWin.isDestroyed()) return;
+    const transparent = !!(meta && meta.transparent);
     try {
-      if (ignore && clickThrough) petWin.setIgnoreMouseEvents(true, { forward: true });
+      if (!ignore) {
+        petWin.setIgnoreMouseEvents(false);
+        return;
+      }
+      // click-through hides the whole pet; transparent only punches out empty pixels
+      if (clickThrough || transparent) petWin.setIgnoreMouseEvents(true, { forward: true });
       else petWin.setIgnoreMouseEvents(false);
     } catch (_) {}
   });
+  ipcMain.handle('tools:get', () => presentTools());
+  ipcMain.handle('tools:action', (_e, action) => handleToolsAction(action));
   ipcMain.on('manager:minimize', () => {
     if (managerWin && !managerWin.isDestroyed()) managerWin.hide();
   });
@@ -953,6 +973,265 @@ function registerIpc() {
   });
 }
 
+let tools = null;
+let toolsTimer = null;
+let hwTimer = null;
+let sleepBlockers = [];
+let shownToolsSig = '';
+
+function toolsFile() {
+  return path.join(app.getPath('userData'), 'tools.json');
+}
+
+function readDisplays() {
+  try {
+    return displays.classifyDisplays(screen.getAllDisplays());
+  } catch (err) {
+    console.warn('readDisplays failed', err);
+    return { count: 0, topology: 'unknown', active: null, activeInternal: 0, activeExternal: 0 };
+  }
+}
+
+function presentTools() {
+  if (!tools) tools = toolsLogic.loadState(null, Date.now());
+  return toolsLogic.present(tools, Date.now(), readDisplays());
+}
+
+function broadcastTools() {
+  const view = presentTools();
+  shownToolsSig = toolsSignature();
+  if (petWin && !petWin.isDestroyed()) petWin.webContents.send('tools:state', view);
+  return view;
+}
+
+function saveToolsNow() {
+  if (!tools) return;
+  try {
+    const file = toolsFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(tools, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('save tools failed', err);
+  }
+}
+
+function loadTools() {
+  const now = Date.now();
+  try {
+    const file = toolsFile();
+    if (!fs.existsSync(file)) return toolsLogic.loadState(null, now);
+    return toolsLogic.loadState(JSON.parse(fs.readFileSync(file, 'utf8')), now);
+  } catch (err) {
+    console.warn('load tools failed', err);
+    return toolsLogic.loadState(null, now);
+  }
+}
+
+function stopSleep() {
+  for (const id of sleepBlockers) {
+    try {
+      if (powerSaveBlocker.isStarted(id)) powerSaveBlocker.stop(id);
+    } catch (_) {}
+  }
+  sleepBlockers = [];
+}
+
+function syncSleep() {
+  if (!tools || !toolsLogic.focusRunning(tools)) {
+    stopSleep();
+    return;
+  }
+  if (sleepBlockers.length) return;
+  try {
+    sleepBlockers = [
+      powerSaveBlocker.start('prevent-app-suspension'),
+      powerSaveBlocker.start('prevent-display-sleep'),
+    ];
+  } catch (err) {
+    console.warn('powerSaveBlocker failed', err);
+    sleepBlockers = [];
+  }
+}
+
+function emitLine(text, notify) {
+  if (!text) return;
+  if (petWin && !petWin.isDestroyed()) petWin.webContents.send('tools:line', { text });
+  if (!notify) return;
+  try {
+    if (!Notification.isSupported()) return;
+    const n = new Notification({
+      title: '玄鉴',
+      body: String(text).slice(0, 140),
+      silent: false,
+    });
+    n.on('click', () => {});
+    n.show();
+  } catch (err) {
+    console.warn('notification failed', err);
+  }
+}
+
+function execText(cmd, args) {
+  return new Promise((resolve, reject) => {
+    execFile(cmd, args, { timeout: 4000, windowsHide: true, encoding: 'utf8' }, (err, stdout) => {
+      if (err) reject(err);
+      else resolve(stdout || '');
+    });
+  });
+}
+
+function spawnSwitch(exe, args) {
+  return new Promise((resolve, reject) => {
+    if (!fs.existsSync(exe)) {
+      reject(new Error('DisplaySwitch missing'));
+      return;
+    }
+    const child = spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    child.once('error', reject);
+    child.unref();
+    setTimeout(resolve, 200);
+  });
+}
+
+let displayVerify = 0;
+
+async function onDisplayMode(mode) {
+  if (mode !== 'external' && mode !== 'extend') return presentTools();
+  const topology = readDisplays();
+  const attached = await displays.probeAttached({
+    platform: process.platform,
+    execFile: execText,
+  });
+  const plan = displays.planDisplaySwitch(mode, topology, attached);
+  if (!plan.proceed) {
+    const line = displays.failureLine(plan.code);
+    if (line) emitLine(line, false);
+    return presentTools();
+  }
+  if (plan.warn) {
+    const noted = toolsLogic.markExternalWarning(tools);
+    if (noted.line) {
+      tools = noted.state;
+      saveToolsNow();
+      emitLine(noted.line, false);
+    }
+  }
+  const result = await displays.switchDisplayMode({
+    mode,
+    topology,
+    attached,
+    platform: process.platform,
+    execFile: execText,
+    spawnSwitch,
+  });
+  if (!result.ok) {
+    const line = displays.failureLine(result.code);
+    if (line) emitLine(line, false);
+    return presentTools();
+  }
+  const token = ++displayVerify;
+  broadcastTools();
+  [900, 1800].forEach((ms, i) => {
+    setTimeout(() => {
+      if (token !== displayVerify) return;
+      const now = readDisplays();
+      broadcastTools();
+      const ok = mode === 'external' ? now.active === 'external' : now.active === 'extend';
+      if (!ok && i === 1) emitLine('屏未能换。', false);
+    }, ms);
+  });
+  return presentTools();
+}
+
+async function handleToolsAction(action) {
+  const now = Date.now();
+  if (!tools) tools = loadTools();
+  if (!action || typeof action !== 'object') return presentTools();
+  if (action.type === 'display') return onDisplayMode(action.mode);
+  const result = toolsLogic.reduce(tools, action, now);
+  if (!result.error) {
+    tools = result.state;
+    saveToolsNow();
+    syncSleep();
+    for (const ev of result.events) emitLine(ev.text, ev.notify);
+  }
+  const view = broadcastTools();
+  if (result.error) return Object.assign({}, view, { error: result.error });
+  return view;
+}
+
+function toolsSignature() {
+  const overdue = tools.tasks.filter((t) => !t.completed && t.dueAt <= Date.now()).length;
+  return tools.status + ':' + tools.phase + ':' + Math.ceil(tools.remainingMs / 1000) + ':' + overdue + ':' + tools.tasks.length;
+}
+
+function startDeskTools() {
+  tools = loadTools();
+  saveToolsNow();
+  syncSleep();
+  let lastTick = Date.now();
+  let lastReminder = Date.now();
+  let lastSave = Date.now();
+  toolsTimer = setInterval(() => {
+    if (!tools) return;
+    const now = Date.now();
+    const dt = now - lastTick;
+    lastTick = now;
+    const ticked = toolsLogic.tick(tools, dt);
+    const reminded = toolsLogic.checkReminders(ticked.state, lastReminder, now);
+    lastReminder = now;
+    tools = reminded.state;
+    const events = ticked.events.concat(reminded.events);
+    if (events.length) {
+      saveToolsNow();
+      lastSave = now;
+      syncSleep();
+      for (const ev of events) emitLine(ev.text, ev.notify);
+      broadcastTools();
+      return;
+    }
+    const sig = toolsSignature();
+    if (sig !== shownToolsSig) broadcastTools();
+    if ((tools.status === 'running' || tools.status === 'paused') && now - lastSave > 5000) {
+      saveToolsNow();
+      lastSave = now;
+    }
+  }, 250);
+
+  let hwBusy = false;
+  hwTimer = setInterval(async () => {
+    if (hwBusy) return;
+    hwBusy = true;
+    try {
+      const sample = await hardware.sample();
+      if (petWin && !petWin.isDestroyed()) petWin.webContents.send('hardware:sample', sample);
+    } catch (err) {
+      console.warn('hardware sample failed', err);
+    } finally {
+      hwBusy = false;
+    }
+  }, 1500);
+
+  screen.on('display-added', broadcastTools);
+  screen.on('display-removed', broadcastTools);
+  screen.on('display-metrics-changed', broadcastTools);
+}
+
+function stopDeskTools() {
+  if (toolsTimer) clearInterval(toolsTimer);
+  if (hwTimer) clearInterval(hwTimer);
+  toolsTimer = null;
+  hwTimer = null;
+  stopSleep();
+  saveToolsNow();
+}
+
+if (process.env.XJ_USER_DATA) {
+  try { app.setPath('userData', process.env.XJ_USER_DATA); } catch (err) {
+    console.warn('XJ_USER_DATA', err);
+  }
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -972,6 +1251,7 @@ if (!gotLock) {
     }
     const settings = applySettings(loadSettings());
     saveSettings();
+    startDeskTools();
     registerIpc();
     createPetWindow(settings.position);
     createManagerWindow();
@@ -984,11 +1264,14 @@ if (!gotLock) {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   saveSettings();
+  stopDeskTools();
 });
 
 app.on('before-quit', () => {
   app.isQuitting = true;
   saveSettings();
+  saveToolsNow();
+  stopSleep();
 });
 
 app.on('window-all-closed', () => {});

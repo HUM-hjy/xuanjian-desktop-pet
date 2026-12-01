@@ -32,7 +32,24 @@ contextBridge.exposeInMainWorld('petAPI', {
   setAlwaysOnTop: (v) => ipcRenderer.send('manager:set-always-on-top', v),
   setClickThrough: (v) => ipcRenderer.send('manager:set-click-through', v),
   minimizeManager: () => ipcRenderer.send('manager:minimize'),
-  setIgnoreMouse: (ignore) => ipcRenderer.send('pet:set-ignore', !!ignore),
+  setIgnoreMouse: (ignore, meta) => ipcRenderer.send('pet:set-ignore', !!ignore, meta || null),
+  getTools: () => ipcRenderer.invoke('tools:get'),
+  onToolsState: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('tools:state', handler);
+    return () => ipcRenderer.removeListener('tools:state', handler);
+  },
+  onToolsLine: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('tools:line', handler);
+    return () => ipcRenderer.removeListener('tools:line', handler);
+  },
+  onHardware: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('hardware:sample', handler);
+    return () => ipcRenderer.removeListener('hardware:sample', handler);
+  },
+  toolsAction: (action) => ipcRenderer.invoke('tools:action', action),
   quit: () => ipcRenderer.send('manager:quit'),
   setAvatarCrop: (charId, variantIndex, crop) => ipcRenderer.send('manager:set-avatar-crop', charId, variantIndex, crop),
   clearAvatarCrop: (charId, variantIndex) => ipcRenderer.send('manager:clear-avatar-crop', charId, variantIndex),

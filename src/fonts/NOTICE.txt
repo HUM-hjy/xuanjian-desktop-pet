@@ -1,0 +1,12 @@
+Noto Serif SC and Noto Sans SC (Source Han) subsets
+Licensed under the SIL Open Font License 1.1. Full text: OFL.txt.
+
+Bundled static instances, subset to the slip's own UI copy plus digits:
+- NotoSerifSC-500.woff2  Medium, timer digits and 题字
+- NotoSerifSC-600.woff2  SemiBold, the current 题字
+- NotoSansSC-400.woff2   Regular, slip chrome
+
+The large timer does not use SimSun / 宋体. If a subset file fails to load,
+digits fall back to Palatino Linotype, then Palatino, then Georgia.
+Task sentences are user text and use Microsoft YaHei (or PingFang / Noto Sans CJK /
+WenQuanYi Micro Hei) so characters outside this subset still draw in one face.

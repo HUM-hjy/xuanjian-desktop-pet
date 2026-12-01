@@ -102,49 +102,43 @@
 
 .seal-wrap {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-top: -12px;
+  margin-top: -34px;
   position: relative;
   z-index: 6;
 }
 
+/* 闲章：方印，时刻刻在印面里。无圆角，无投影，旁无题字。 */
 .seal-wrap .focus-seal {
-  width: 62px;
-  height: 62px;
-  border-radius: 4px;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid #f3eadc;
   background: var(--cinnabar);
-  color: var(--paper-ink);
+  color: #f3eadc;
   font-family: var(--serif);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: 600;
+  font-size: 12px;
   line-height: 1;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
-  box-shadow: 0 1px 2px rgba(40, 28, 12, 0.16);
+  box-shadow:
+    inset 0 0 0 2px var(--cinnabar),
+    inset 0 0 0 3px rgba(243, 234, 220, 0.92);
   cursor: pointer;
 }
 
 .seal-wrap .focus-seal[data-paused="1"] {
-  color: rgba(246, 240, 228, 0.78);
+  color: rgba(243, 234, 220, 0.72);
 }
 
 .seal-wrap .focus-seal:focus-visible {
-  outline: 1px solid var(--paper-ink);
+  outline: 1px solid #f3eadc;
   outline-offset: 2px;
-}
-
-.seal-wrap .seal-expand {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--ink-quiet);
-  background: none;
-  cursor: pointer;
 }
 
 .slip {
@@ -249,12 +243,13 @@
 
 .slip .collapse-word {
   position: absolute;
-  top: 4px;
-  right: 7px;
+  top: 6px;
+  right: 8px;
   z-index: 1;
   font-family: var(--serif);
   font-weight: 500;
   font-size: 12px;
+  line-height: 1;
   letter-spacing: 0.08em;
   color: var(--ink-quiet);
   cursor: pointer;
@@ -264,7 +259,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 8px 4px;
+  padding: 14px 18px 4px 8px;
   flex: 0 0 auto;
 }
 
@@ -332,7 +327,6 @@
 
 .pomo-action:hover,
 .collapse-word:hover,
-.seal-expand:hover,
 .pomo-label:hover,
 .add-task:hover {
   color: var(--ink);
@@ -341,7 +335,8 @@
 .task-scroll {
   flex: 1 1 auto;
   min-height: 22px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 2px 0 0;
 }
 
@@ -368,6 +363,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
   padding: 3px 8px;
   font-size: 12px;
   line-height: 1.3;
@@ -387,6 +383,7 @@
 
 .task-time {
   flex: 0 0 auto;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
   color: rgba(44, 38, 31, 0.72);
@@ -421,7 +418,9 @@
 
 .slip .task-del {
   flex: 0 0 auto;
+  margin-left: 2px;
   font-size: 11px;
+  line-height: 1;
   color: var(--ink-soft);
   cursor: pointer;
 }
@@ -519,21 +518,24 @@
   flex: 0 0 auto;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 6px 12px 8px;
+  align-items: flex-end;
+  padding: 8px 14px 10px;
 }
 
+/* 压角章：方印。朱文印面 / 空心墨印。 */
 .slip .mini-seal {
-  width: 36px;
-  height: 36px;
-  border-radius: 2px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 0;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   font-family: var(--serif);
   font-weight: 500;
   font-size: 11px;
   line-height: 1.05;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   cursor: pointer;
 }
 
@@ -542,16 +544,20 @@
 .slip .mini-seal.hollow {
   color: var(--ink);
   background: transparent;
-  border: 1px solid rgba(44, 38, 31, 0.75);
+  border: 1px solid rgba(44, 38, 31, 0.82);
+  box-shadow: inset 0 0 0 2px transparent, inset 0 0 0 3px rgba(44, 38, 31, 0.55);
 }
 
 .slip .mini-seal.is-cinnabar {
-  color: var(--paper-ink);
+  color: #f3eadc;
   background: var(--cinnabar);
-  border: 1px solid var(--cinnabar);
+  border: 1px solid #f3eadc;
   font-weight: 600;
+  box-shadow:
+    inset 0 0 0 2px var(--cinnabar),
+    inset 0 0 0 3px rgba(243, 234, 220, 0.92);
 }
 
 .slip .mini-seal.is-cinnabar:focus-visible {
-  outline-color: var(--paper-ink);
+  outline-color: #f3eadc;
 }

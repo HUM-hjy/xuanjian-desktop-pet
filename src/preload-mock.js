@@ -41,7 +41,7 @@ let tools = toolsLogic.loadState({
   ],
 }, Date.now());
 const listeners = { state: [], line: [], hardware: [] };
-let displays = { count: 2, secondaryCount: 1, hasSecondary: true, active: 'extend' };
+let displays = { count: 1, secondaryCount: 0, hasSecondary: false, active: 'internal' };
 
 function view() {
   return toolsLogic.present(tools, Date.now(), displays);

@@ -88,6 +88,10 @@ app.whenReady().then(async () => {
       tickBorder: tick.borderTopWidth + ' ' + tick.borderTopColor,
       extendBg: ext.backgroundColor,
       internalBg: inn.backgroundColor,
+      extendRadius: ext.borderRadius,
+      internalClass: document.getElementById('sealInternal').className,
+      extendClass: document.getElementById('sealExtend').className,
+      del: document.querySelector('.task-del') ? document.querySelector('.task-del').textContent : '',
       hwDisplay: hw.display,
       gpu: document.getElementById('hwGpu').textContent
     };
@@ -133,6 +137,8 @@ app.whenReady().then(async () => {
     seal: !document.getElementById('sealWrap').hidden,
     slipHidden: document.getElementById('slip').hidden,
     text: document.getElementById('sealTime').textContent,
+    kids: document.getElementById('sealWrap').textContent.replace(/\\s+/g, ''),
+    radius: getComputedStyle(document.getElementById('seal')).borderRadius,
     miniCinnabar: document.querySelectorAll('.mini-seal.is-cinnabar').length,
     sealBg: getComputedStyle(document.getElementById('seal')).backgroundColor
   })`);

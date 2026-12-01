@@ -437,11 +437,6 @@
     e.stopPropagation();
     act({ type: 'toggle' });
   });
-  document.getElementById('sealExpand').addEventListener('click', (e) => {
-    e.stopPropagation();
-    mode = 'expanded';
-    render();
-  });
 
   taskAdd.addEventListener('click', (e) => {
     e.stopPropagation();

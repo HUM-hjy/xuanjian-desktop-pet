@@ -1,7 +1,7 @@
 {
   "name": "xuanjian-desktop-pet",
-  "version": "4.0.0",
-  "description": "玄鉴仙族 · 水墨桌宠（墨笺/宣纸双主题 / 番茄钟 / 备忘录 / 硬件与屏幕 / 多 AI 助手）",
+  "version": "4.1.0",
+  "description": "玄鉴仙族 · 水墨桌宠（像素穿透 / 拖拽微倾 / 贴边探头 / 全屏避让 / 角色语录 / 实时 AI 状态）",
   "main": "src/main.js",
   "author": "CC C",
   "license": "UNLICENSED",

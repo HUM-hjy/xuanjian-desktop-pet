@@ -27,6 +27,18 @@ function localPetUrl(url) {
 STATE.theme = STATE.theme || 'ink';
 STATE.favorites = Array.isArray(STATE.favorites) ? STATE.favorites : [];
 STATE.agents = agents.defaultAgents();
+STATE.idleBreath = STATE.idleBreath !== false;
+STATE.edgePeek = STATE.edgePeek !== false;
+STATE.fullscreenAutoHide = STATE.fullscreenAutoHide !== false;
+STATE.quoteBubbles = STATE.quoteBubbles !== false;
+
+const MOCK_AGENT_STATUSES = {
+  codex: { running: false, label: '未启动' },
+  antg: { running: true, label: '运行中' },
+  dsh: { running: true, label: '在线' },
+  bot: { running: false, label: '未启动' },
+  t: Date.now(),
+};
 
 let tools = toolsLogic.loadState({
   focusMinutes: 25,
@@ -45,7 +57,7 @@ let tools = toolsLogic.loadState({
     },
   ],
 }, Date.now());
-const listeners = { state: [], line: [], hardware: [], panel: [], petState: [], managerState: [] };
+const listeners = { state: [], line: [], hardware: [], panel: [], petState: [], managerState: [], agentStatus: [] };
 let displays = { count: 1, topology: 'external', active: 'external', activeExternal: 1, activeInternal: 0 };
 
 function view() {
@@ -72,6 +84,17 @@ contextBridge.exposeInMainWorld('petAPI', {
   resized() {}, drag() {}, next() {}, prev() {}, select() {}, setVariant() {},
   togglePet() {}, showPet() {}, hidePet() {}, setHeight() {}, setAlwaysOnTop() {},
   setClickThrough() {}, setIgnoreMouse() {}, minimizeManager() {}, quit() {},
+  setIdleBreath(v) { STATE.idleBreath = !!v; emit('petState', STATE); emit('managerState', STATE); },
+  setEdgePeek(v) { STATE.edgePeek = !!v; emit('petState', STATE); emit('managerState', STATE); },
+  setFullscreenAutoHide(v) { STATE.fullscreenAutoHide = !!v; emit('petState', STATE); emit('managerState', STATE); },
+  setQuoteBubbles(v) { STATE.quoteBubbles = !!v; emit('petState', STATE); emit('managerState', STATE); },
+  checkEdgeSnap: async () => ({ edge: null }),
+  setAgentsPanelOpen() {},
+  getAgentStatuses: async () => MOCK_AGENT_STATUSES,
+  onAgentStatuses: (cb) => {
+    listeners.agentStatus.push(cb);
+    return () => {};
+  },
   setAvatarCrop() {}, clearAvatarCrop() {}, openGrok: async () => ({ ok: true }),
   setTheme(t) { STATE.theme = t === 'paper' ? 'paper' : 'ink'; emit('petState', STATE); emit('managerState', STATE); },
   toggleFavorite(id) {

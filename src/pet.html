@@ -12,7 +12,12 @@
     <p id="line" class="pet-line" hidden></p>
 
     <div id="petStack">
-      <img id="pet" alt="" draggable="false" />
+      <div id="petMotion" class="pet-motion">
+        <img id="pet" alt="" draggable="false" />
+        <div id="petFx" class="pet-fx" aria-hidden="true"></div>
+      </div>
+
+      <div id="quoteBubble" class="quote-bubble" hidden></div>
 
       <!-- 极简悬浮倒计时胶囊（仅在运行或暂停且番茄钟面板未展开时显示） -->
       <div id="pomoPill" class="pomo-pill" hidden>
@@ -184,6 +189,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="13.5" y1="5" x2="10.5" y2="19"/></svg>
             </span>
             <span class="agent-meta"><strong>Codex</strong><small>OpenAI Codex</small></span>
+            <span class="agent-status" data-status="offline"><i class="agent-dot"></i><span class="agent-status-text">未启动</span></span>
             <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
           </button>
           <button type="button" class="agent-item" data-agent="antg">
@@ -191,6 +197,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 16-8-4-8 4 8-16z"/></svg>
             </span>
             <span class="agent-meta"><strong>Antigravity</strong><small>ANTG IDE</small></span>
+            <span class="agent-status" data-status="offline"><i class="agent-dot"></i><span class="agent-status-text">未启动</span></span>
             <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
           </button>
           <button type="button" class="agent-item" data-agent="dsh">
@@ -198,6 +205,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
             </span>
             <span class="agent-meta"><strong>DSH</strong><small>DeepSeek Harness</small></span>
+            <span class="agent-status" data-status="offline"><i class="agent-dot"></i><span class="agent-status-text">未启动</span></span>
             <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
           </button>
           <button type="button" class="agent-item" data-agent="bot">
@@ -205,6 +213,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="3"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M12 3v3"/></svg>
             </span>
             <span class="agent-meta"><strong>Grok Bot</strong><small>Desktop Bot</small></span>
+            <span class="agent-status" data-status="offline"><i class="agent-dot"></i><span class="agent-status-text">未启动</span></span>
             <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
           </button>
         </div>
@@ -213,6 +222,7 @@
     </section>
   </div>
   <script src="format-stats.js"></script>
+  <script src="quotes.js"></script>
   <script src="slip.js"></script>
   <script src="pet.js"></script>
 </body>

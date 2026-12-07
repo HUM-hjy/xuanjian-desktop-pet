@@ -236,7 +236,7 @@
 .panel[data-view="pomo"] .panel-view[data-view="pomo"] { display: flex; width: 236px; }
 .panel[data-view="memo"] .panel-view[data-view="memo"] { display: flex; width: 276px; }
 .panel[data-view="desk"] .panel-view[data-view="desk"] { display: flex; width: 232px; }
-.panel[data-view="agents"] .panel-view[data-view="agents"] { display: flex; width: 224px; }
+.panel[data-view="agents"] .panel-view[data-view="agents"] { display: flex; width: 268px; }
 
 .panel-head {
   display: flex;
@@ -820,7 +820,7 @@
 .agent-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid transparent !important;
@@ -862,6 +862,7 @@
   font-weight: 600;
   color: var(--p-text);
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .agent-meta small {
@@ -869,6 +870,7 @@
   font-size: 10.5px;
   color: var(--p-text-muted);
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .agent-arrow {
@@ -876,4 +878,51 @@
   height: 14px;
   color: var(--p-text-muted);
   flex-shrink: 0;
+}
+
+.agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--p-text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--p-border-soft);
+  flex-shrink: 0;
+}
+
+.agent-dot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: var(--p-text-muted);
+  opacity: 0.55;
+}
+
+.agent-status[data-status="online"] {
+  color: #6fd3a3;
+  background: rgba(82, 183, 136, 0.14);
+  border-color: rgba(82, 183, 136, 0.36);
+}
+
+.agent-status[data-status="online"] .agent-dot {
+  background: #52b788;
+  opacity: 1;
+  box-shadow: 0 0 0 2px rgba(82, 183, 136, 0.22);
+}
+
+:root[data-theme="paper"] .agent-status {
+  background: rgba(44, 38, 31, 0.04);
+}
+
+:root[data-theme="paper"] .agent-status[data-status="online"] {
+  color: #276749;
+  background: rgba(47, 133, 90, 0.12);
+  border-color: rgba(47, 133, 90, 0.35);
+}
+
+:root[data-theme="paper"] .agent-status[data-status="online"] .agent-dot {
+  background: #2f855a;
 }

@@ -37,11 +37,23 @@ contextBridge.exposeInMainWorld('petAPI', {
   setHeight: (h) => ipcRenderer.send('manager:set-height', h),
   setAlwaysOnTop: (v) => ipcRenderer.send('manager:set-always-on-top', v),
   setClickThrough: (v) => ipcRenderer.send('manager:set-click-through', v),
+  setIdleBreath: (v) => ipcRenderer.send('manager:set-idle-breath', v),
+  setEdgePeek: (v) => ipcRenderer.send('manager:set-edge-peek', v),
+  setFullscreenAutoHide: (v) => ipcRenderer.send('manager:set-fullscreen-auto-hide', v),
+  setQuoteBubbles: (v) => ipcRenderer.send('manager:set-quote-bubbles', v),
   setTheme: (theme) => ipcRenderer.send('manager:set-theme', theme),
   toggleFavorite: (charId) => ipcRenderer.send('manager:toggle-favorite', charId),
   setHotkey: (accel) => ipcRenderer.invoke('manager:set-hotkey', accel),
   minimizeManager: () => ipcRenderer.send('manager:minimize'),
   setIgnoreMouse: (ignore, meta) => ipcRenderer.send('pet:set-ignore', !!ignore, meta || null),
+  checkEdgeSnap: () => ipcRenderer.invoke('pet:check-edge-snap'),
+  setAgentsPanelOpen: (open) => ipcRenderer.send('pet:agents-panel-open', !!open),
+  getAgentStatuses: () => ipcRenderer.invoke('app:get-agent-statuses'),
+  onAgentStatuses: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('agents:status', handler);
+    return () => ipcRenderer.removeListener('agents:status', handler);
+  },
   getTools: () => ipcRenderer.invoke('tools:get'),
   onToolsState: (cb) => {
     const handler = (_e, data) => cb(data);

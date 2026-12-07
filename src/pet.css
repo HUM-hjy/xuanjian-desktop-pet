@@ -56,20 +56,23 @@ html, body {
   cursor: grabbing;
 }
 
-/* —— 悬浮线性 SVG 图标底栏 —— */
+/* —— 无框淡墨羽化线性 SVG 图标底栏 —— */
 .dock {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: rgba(20, 17, 13, 0.94);
-  border: 1px solid rgba(214, 182, 118, 0.36);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 250, 238, 0.06),
-    0 6px 16px rgba(0, 0, 0, 0.38);
+  gap: 4px;
+  margin-top: 4px;
+  padding: 4px 18px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(
+    ellipse 54% 84% at 50% 50%,
+    rgba(11, 13, 16, 0.56) 0%,
+    rgba(11, 13, 16, 0.30) 56%,
+    rgba(11, 13, 16, 0) 100%
+  );
   -webkit-app-region: no-drag;
   opacity: 0;
   pointer-events: none;
@@ -79,11 +82,14 @@ html, body {
 }
 
 :root[data-theme="paper"] .dock {
-  background: rgba(248, 243, 232, 0.96);
-  border-color: rgba(132, 105, 58, 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 6px 14px rgba(32, 22, 10, 0.16);
+  background: radial-gradient(
+    ellipse 54% 84% at 50% 50%,
+    rgba(248, 243, 232, 0.84) 0%,
+    rgba(248, 243, 232, 0.46) 56%,
+    rgba(248, 243, 232, 0) 100%
+  );
+  border: none;
+  box-shadow: none;
 }
 
 .dock.show {
@@ -93,65 +99,71 @@ html, body {
 
 .dock-sep {
   width: 1px;
-  height: 15px;
-  background: rgba(214, 182, 118, 0.22);
-  margin: 0 2px;
+  height: 11px;
+  background: linear-gradient(180deg, transparent, rgba(236, 233, 224, 0.28), transparent);
+  margin: 0 3px;
   flex-shrink: 0;
 }
 
 :root[data-theme="paper"] .dock-sep {
-  background: rgba(132, 105, 58, 0.24);
+  background: linear-gradient(180deg, transparent, rgba(74, 62, 46, 0.26), transparent);
 }
 
 .dock-btn {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 1px solid transparent;
   background: transparent;
-  color: #dfd5c2;
+  color: rgba(238, 235, 226, 0.88);
   cursor: pointer;
   display: grid;
   place-items: center;
   padding: 0;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
 }
 
 .dock-btn svg {
   width: 15px;
   height: 15px;
   display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.72));
+}
+
+:root[data-theme="paper"] .dock-btn svg {
+  filter: drop-shadow(0 1px 2px rgba(255, 252, 245, 0.85));
 }
 
 .dock-btn:hover {
-  background: rgba(214, 182, 118, 0.16);
-  border-color: rgba(214, 182, 118, 0.36);
-  color: #fff6e5;
+  background: rgba(255, 250, 238, 0.14);
+  border-color: rgba(232, 207, 146, 0.34);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .dock-btn.is-active {
   background: rgba(214, 182, 118, 0.22);
-  border-color: rgba(214, 182, 118, 0.62);
-  color: #f0d598;
+  border-color: rgba(214, 182, 118, 0.58);
+  color: #f5dea6;
 }
 
 .dock-btn.dock-accent {
-  color: #e6c67e;
+  color: #ead196;
 }
 
 :root[data-theme="paper"] .dock-btn {
-  color: rgba(44, 38, 31, 0.76);
+  color: rgba(44, 38, 31, 0.82);
 }
 
 :root[data-theme="paper"] .dock-btn:hover {
-  background: rgba(132, 105, 58, 0.12);
-  border-color: rgba(132, 105, 58, 0.36);
-  color: #2c261f;
+  background: rgba(132, 105, 58, 0.14);
+  border-color: rgba(132, 105, 58, 0.34);
+  color: #1f1a14;
 }
 
 :root[data-theme="paper"] .dock-btn.is-active {
-  background: rgba(166, 61, 52, 0.10);
+  background: rgba(166, 61, 52, 0.12);
   border-color: rgba(166, 61, 52, 0.45);
   color: #a63d34;
 }
@@ -170,10 +182,10 @@ html, body {
   height: 5px;
   border-radius: 50%;
   background: #d6b676;
-  box-shadow: 0 0 0 1.5px rgba(20, 17, 13, 0.94);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.65);
 }
 
 :root[data-theme="paper"] #dockMemo[data-has-tasks="1"]::after {
   background: #a63d34;
-  box-shadow: 0 0 0 1.5px rgba(248, 243, 232, 0.96);
+  box-shadow: 0 0 3px rgba(248, 243, 232, 0.9);
 }

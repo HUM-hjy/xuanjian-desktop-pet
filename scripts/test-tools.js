@@ -7,8 +7,6 @@ const displays = require('../src/displays');
 const hardware = require('../src/hardware');
 const fmt = require('../src/format-stats');
 const agents = require('../src/agents');
-const fullscreen = require('../src/fullscreen');
-const quotes = require('../src/quotes');
 
 const tests = [];
 function check(name, fn) {
@@ -428,60 +426,6 @@ check('agents defaults, config merge, custom target, and DSH probe', async () =>
   assert.strictEqual(resDshCold.via, 'started-dsh-web');
   assert.strictEqual(dshSpawned.length, 1);
   assert.strictEqual(scheduled[0][0], 'http://127.0.0.1:3080');
-});
-
-check('agents process classification and status probing', async () => {
-  const onlySandbox = agents.classifyRunningProcesses([
-    'codex-windows-sandbox-service.exe',
-    'explorer.exe',
-  ]);
-  assert.deepStrictEqual(onlySandbox, { codex: false, antg: false, bot: false });
-
-  const allOn = agents.classifyRunningProcesses([
-    'Antigravity.exe',
-    'OpenAI.Codex.exe',
-    'Grok Bot.exe',
-  ]);
-  assert.deepStrictEqual(allOn, { codex: true, antg: true, bot: true });
-
-  const probed = await agents.probeAgentStatuses({
-    platform: 'win32',
-    probePort: async () => true,
-    execFile: async () => '"Antigravity.exe","1234","Console","1","100,000 K"\n"codex-windows-sandbox-service.exe","99","Services","0","8,000 K"\n',
-  });
-  assert.strictEqual(probed.antg.running, true);
-  assert.strictEqual(probed.antg.label, '运行中');
-  assert.strictEqual(probed.codex.running, false);
-  assert.strictEqual(probed.dsh.running, true);
-  assert.strictEqual(probed.dsh.label, '在线');
-  assert.strictEqual(probed.bot.running, false);
-});
-
-check('fullscreen rect detection', () => {
-  const mon = { left: 0, top: 0, right: 2560, bottom: 1440 };
-  assert.strictEqual(fullscreen.isRectFullscreen({ left: 0, top: 0, right: 2560, bottom: 1440 }, mon), true);
-  assert.strictEqual(fullscreen.isRectFullscreen({ left: -2, top: 0, right: 2562, bottom: 1440 }, mon), true);
-  assert.strictEqual(fullscreen.isRectFullscreen({ left: 100, top: 60, right: 1800, bottom: 1000 }, mon), false);
-  assert.strictEqual(fullscreen.isRectFullscreen({ left: 0, top: 0, right: 0, bottom: 0 }, mon), false);
-  assert.strictEqual(fullscreen.isRectFullscreen(null, mon), false);
-});
-
-check('edge snap geometry detection', () => {
-  const wa = { x: 0, y: 0, width: 1920, height: 1040 };
-  assert.strictEqual(fullscreen.computeEdgeSnap({ x: 10, y: 200, width: 220, height: 420 }, wa, 26), 'left');
-  assert.strictEqual(fullscreen.computeEdgeSnap({ x: 1690, y: 200, width: 220, height: 420 }, wa, 26), 'right');
-  assert.strictEqual(fullscreen.computeEdgeSnap({ x: 600, y: 200, width: 220, height: 420 }, wa, 26), null);
-});
-
-check('quotes library formatting and deduplication', () => {
-  const q1 = quotes.pickQuote('李清虹', 'tap', { lastText: '' });
-  assert.ok(q1 && q1.length > 0);
-  const q2 = quotes.pickQuote('李清虹', 'tap', { lastText: q1 });
-  assert.ok(q2 && q2 !== q1);
-  const qAgent = quotes.pickQuote('未收录角色', 'agent', { agentName: 'Codex' });
-  assert.ok(qAgent && qAgent.includes('Codex'));
-  const qMorning = quotes.pickQuote('李通崖', 'greeting', { hour: 7 });
-  assert.ok(qMorning && qMorning.includes('晨'));
 });
 
 async function main() {

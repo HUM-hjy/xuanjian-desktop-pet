@@ -36,10 +36,6 @@ const sizeRange = document.getElementById('sizeRange');
 const sizeVal = document.getElementById('sizeVal');
 const topCheck = document.getElementById('topCheck');
 const throughCheck = document.getElementById('throughCheck');
-const breathCheck = document.getElementById('breathCheck');
-const edgePeekCheck = document.getElementById('edgePeekCheck');
-const fullscreenCheck = document.getElementById('fullscreenCheck');
-const quoteCheck = document.getElementById('quoteCheck');
 const hotkeyKeys = document.getElementById('hotkeyKeys');
 const hotkeyRecordBtn = document.getElementById('hotkeyRecordBtn');
 const hotkeyResetBtn = document.getElementById('hotkeyResetBtn');
@@ -70,7 +66,6 @@ let petVisible = true;
 let theme = 'ink';
 let favorites = [];
 let agents = [];
-let agentStatuses = {};
 let currentHotkey = 'Alt+Super+P';
 let activeTab = 'gallery';
 let activeFilter = 'all';
@@ -410,23 +405,9 @@ function renderControls(state) {
   sizeVal.textContent = `${state.displayHeight || 420} px`;
   topCheck.checked = state.alwaysOnTop !== false;
   throughCheck.checked = !!state.clickThrough;
-  if (breathCheck) breathCheck.checked = state.idleBreath !== false;
-  if (edgePeekCheck) edgePeekCheck.checked = state.edgePeek !== false;
-  if (fullscreenCheck) fullscreenCheck.checked = state.fullscreenAutoHide !== false;
-  if (quoteCheck) quoteCheck.checked = state.quoteBubbles !== false;
   currentHotkey = state.hotkey || 'Alt+Super+P';
   renderHotkey();
   applyThemeUI();
-}
-
-function applyAgentStatuses(statuses) {
-  if (!statuses || typeof statuses !== 'object') return;
-  agentStatuses = statuses;
-  detailAgentBtns.forEach((btn) => {
-    const st = statuses[btn.dataset.agent];
-    btn.classList.toggle('is-online', !!(st && st.running));
-  });
-  renderAgentsTab();
 }
 
 function renderAgentsTab() {
@@ -439,9 +420,6 @@ function renderAgentsTab() {
   ];
 
   list.forEach((ag) => {
-    const st = agentStatuses[ag.id];
-    const online = !!(st && st.running);
-
     const card = document.createElement('div');
     card.className = 'agent-card';
 
@@ -458,19 +436,11 @@ function renderAgentsTab() {
     small.textContent = `${ag.short} · ${ag.subtitle}`;
     title.append(strong, small);
 
-    const liveBadge = document.createElement('span');
-    liveBadge.className = 'agent-live-badge' + (online ? ' is-online' : '');
-    const liveDot = document.createElement('i');
-    liveDot.className = 'live-dot';
-    const liveText = document.createElement('span');
-    liveText.textContent = (st && st.label) || (online ? '运行中' : '未启动');
-    liveBadge.append(liveDot, liveText);
-
     const launchBtn = document.createElement('button');
     launchBtn.type = 'button';
     launchBtn.className = 'btn primary compact';
-    launchBtn.textContent = online ? '打开' : '启动';
-    top.append(ico, title, liveBadge, launchBtn);
+    launchBtn.textContent = '启动';
+    top.append(ico, title, launchBtn);
 
     const desc = document.createElement('p');
     desc.className = 'agent-default-desc';
@@ -854,10 +824,6 @@ sizeRange.addEventListener('input', () => {
 
 topCheck.addEventListener('change', () => window.petAPI.setAlwaysOnTop(topCheck.checked));
 throughCheck.addEventListener('change', () => window.petAPI.setClickThrough(throughCheck.checked));
-if (breathCheck) breathCheck.addEventListener('change', () => window.petAPI.setIdleBreath(breathCheck.checked));
-if (edgePeekCheck) edgePeekCheck.addEventListener('change', () => window.petAPI.setEdgePeek(edgePeekCheck.checked));
-if (fullscreenCheck) fullscreenCheck.addEventListener('change', () => window.petAPI.setFullscreenAutoHide(fullscreenCheck.checked));
-if (quoteCheck) quoteCheck.addEventListener('change', () => window.petAPI.setQuoteBubbles(quoteCheck.checked));
 
 addCharBtn.addEventListener('click', () => openAddModal('character'));
 if (renameCharBtn) renameCharBtn.addEventListener('click', () => openRenameCharacterModal());
@@ -876,9 +842,3 @@ closeBtn.addEventListener('click', () => window.petAPI.minimizeManager());
 
 window.petAPI.getState().then(onState);
 window.petAPI.onManagerState(onState);
-if (typeof window.petAPI.getAgentStatuses === 'function') {
-  window.petAPI.getAgentStatuses().then(applyAgentStatuses).catch(() => {});
-}
-if (typeof window.petAPI.onAgentStatuses === 'function') {
-  window.petAPI.onAgentStatuses(applyAgentStatuses);
-}

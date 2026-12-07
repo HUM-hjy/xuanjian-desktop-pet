@@ -1,22 +1,25 @@
-# Xuanjian Desktop Pet (玄鉴仙族桌宠) v4.1.0
+# Xuanjian Desktop Pet (玄鉴仙族桌宠) v4.0.0
 
-Electron desktop pet with ink-wash & warm-paper dual themes, per-pixel alpha click-through, drag inertia physics, edge-peek docking, fullscreen auto-hide, character quote bubbles, and live AI agent status probing.
+Electron desktop pet with ink-wash & warm-paper dual themes, 37 built-in characters (with multi-outfit variants), a hover monochrome SVG dock, 4 independent non-locking side panels, and a multi-AI agent launcher.
 
 Chinese documentation: [README_CN.md](README_CN.md).
 
-## What's New in v4.1.0
+## Highlights in v4.0.0
 
-- **Per-Pixel Alpha Hit-Testing**: Clicks and hover pass seamlessly through transparent margins around the portrait, registering only on opaque silhouette pixels.
-- **Idle Breathing & Drag Physics Tilt**: Subtle GPU idle breathing, velocity-driven horizontal tilt with spring settle on drag, and ink-gold tap ripples.
-- **Edge-Peek Mode**: Drag near the left/right screen edge to snap and tuck partially off-screen; hover to slide smoothly back out.
-- **Fullscreen Auto-Hide**: Automatically hides while watching fullscreen videos, presenting slides, or gaming on Windows, and restores immediately when exiting fullscreen.
-- **Xuanjian Quote Bubbles & Live Agent Statuses**: Lore-fitting short quotes appear on tap, character switch, Pomodoro focus/break milestones, and agent launch; **Codex**, **Antigravity**, **DSH**, and **Grok Bot** display live running/online status pills.
+- **Clean Idle Pet & Monochrome SVG Dock**: Shows only the character portrait at rest; hovering reveals a crisp SVG icon dock with `Ctrl + Wheel` scaling (120–380 px), smooth fade transitions, and auto left/right panel placement without moving the pet.
+- **Dual Theme**: Built-in **Ink (`墨笺`)** dark theme (default) and **Paper (`宣纸`)** light theme across both pet panels and the manager window.
+- **4 Independent Side Panels**:
+  - **Pomodoro**: Progress bar, `15/25/45/60` presets, in-place restart, and a floating capsule pill when the panel is closed.
+  - **Memo / Deadlines**: Two-column date/time form with persistent task & deadline tracking in user data (`tools.json`).
+  - **Hardware & Display**: Live CPU / RAM / GPU / network stats and one-click Windows display mode switching (`External Only` / `Extend`).
+  - **Multi-AI Agent Launcher**: Auto-detects and launches **Codex**, **Antigravity**, **DSH** (`127.0.0.1:3080` probe + auto-start), and **Grok Bot**, with customizable executable/protocol overrides.
+- **3-Column Gallery Manager**: Browse 37 built-in characters & variants, pin favorites, upload/rename custom portraits, record custom global hotkeys, and configure AI agents.
 
 ## Run & Build
 
 ```bash
 npm install
 npm start       # Launch the desktop pet
-npm test        # Run unit tests (16 checks)
+npm test        # Run logic tests (12 checks)
 npm run dist    # Build Windows portable exe and zip under dist/
 ```

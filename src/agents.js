@@ -3,7 +3,6 @@
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
-const { execFile } = require('child_process');
 
 const AGENT_DEFS = [
   {
@@ -322,68 +321,6 @@ async function launchAgent(id, config, rawDeps) {
   return { ok: false, error: `未知助手：${id}` };
 }
 
-function classifyRunningProcesses(imageNames) {
-  const status = { codex: false, antg: false, bot: false };
-  if (!Array.isArray(imageNames)) return status;
-  for (const raw of imageNames) {
-    const name = String(raw || '').trim();
-    if (!name) continue;
-    if (/^antigravity\.exe$/i.test(name)) status.antg = true;
-    if (/^(codex|openai\.codex[^.]*)\.exe$/i.test(name) && !/sandbox-service/i.test(name)) {
-      status.codex = true;
-    }
-    if (/^(grok\s*bot|grokbot)\.exe$/i.test(name)) status.bot = true;
-  }
-  return status;
-}
-
-function parseTasklistCsv(csvText) {
-  const names = [];
-  const lines = String(csvText || '').split(/\r?\n/);
-  for (const line of lines) {
-    const m = line.match(/^"([^"]+)"/);
-    if (m && m[1]) names.push(m[1]);
-  }
-  return names;
-}
-
-function defaultExecFile(cmd, args) {
-  return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout: 2000, windowsHide: true, encoding: 'utf8' }, (err, stdout) => {
-      if (err) reject(err);
-      else resolve(stdout || '');
-    });
-  });
-}
-
-async function probeAgentStatuses(rawDeps) {
-  const d = rawDeps || {};
-  const platform = d.platform || process.platform;
-  const portProbe = d.probePort || probePort;
-  const runExecFile = d.execFile || defaultExecFile;
-
-  const [dshListening, procFlags] = await Promise.all([
-    Promise.resolve(portProbe('127.0.0.1', 3080, 350)).catch(() => false),
-    (async () => {
-      if (platform !== 'win32') return { codex: false, antg: false, bot: false };
-      try {
-        const out = await runExecFile('tasklist', ['/FO', 'CSV', '/NH']);
-        return classifyRunningProcesses(parseTasklistCsv(out));
-      } catch (_) {
-        return { codex: false, antg: false, bot: false };
-      }
-    })(),
-  ]);
-
-  return {
-    codex: { running: !!procFlags.codex, label: procFlags.codex ? '运行中' : '未启动' },
-    antg: { running: !!procFlags.antg, label: procFlags.antg ? '运行中' : '未启动' },
-    dsh: { running: !!dshListening, label: dshListening ? '在线' : '未启动' },
-    bot: { running: !!procFlags.bot, label: procFlags.bot ? '运行中' : '未启动' },
-    t: Date.now(),
-  };
-}
-
 module.exports = {
   AGENT_DEFS,
   defaultAgents,
@@ -391,7 +328,5 @@ module.exports = {
   normalizeSavedAgentConfigs,
   isUrlOrProtocol,
   probePort,
-  classifyRunningProcesses,
-  probeAgentStatuses,
   launchAgent,
 };

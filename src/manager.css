@@ -810,32 +810,6 @@ button, input {
   color: var(--gold);
 }
 
-.mini-agent-btn.is-online {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border-color: rgba(82, 183, 136, 0.45);
-  color: var(--text);
-}
-
-.mini-agent-btn.is-online::before {
-  content: "";
-  width: 5.5px;
-  height: 5.5px;
-  border-radius: 50%;
-  background: #52b788;
-  box-shadow: 0 0 0 2px rgba(82, 183, 136, 0.22);
-}
-
-:root[data-theme="paper"] .mini-agent-btn.is-online {
-  border-color: rgba(47, 133, 90, 0.45);
-}
-
-:root[data-theme="paper"] .mini-agent-btn.is-online::before {
-  background: #2f855a;
-}
-
 /* —— 视图 2：外观与行为 —— */
 .settings-scroll {
   flex: 1;
@@ -1078,49 +1052,6 @@ kbd {
 .agent-card-title { flex: 1; min-width: 0; }
 .agent-card-title strong { display: block; font-size: 15px; font-weight: 600; }
 .agent-card-title small { display: block; font-size: 11.5px; color: var(--muted); }
-
-.agent-live-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  color: var(--muted);
-  background: var(--bg-card);
-  border: 1px solid var(--line);
-  flex-shrink: 0;
-}
-
-.agent-live-badge .live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted);
-  opacity: 0.5;
-}
-
-.agent-live-badge.is-online {
-  color: #6fd3a3;
-  background: rgba(82, 183, 136, 0.14);
-  border-color: rgba(82, 183, 136, 0.4);
-}
-
-.agent-live-badge.is-online .live-dot {
-  background: #52b788;
-  opacity: 1;
-  box-shadow: 0 0 0 2px rgba(82, 183, 136, 0.22);
-}
-
-:root[data-theme="paper"] .agent-live-badge.is-online {
-  color: #276749;
-  background: rgba(47, 133, 90, 0.12);
-  border-color: rgba(47, 133, 90, 0.36);
-}
-
-:root[data-theme="paper"] .agent-live-badge.is-online .live-dot {
-  background: #2f855a;
-}
 
 .agent-default-desc {
   font-size: 11px;

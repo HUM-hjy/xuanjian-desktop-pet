@@ -22,7 +22,6 @@ const toolsLogic = require('./tools-logic');
 const hardware = require('./hardware');
 const displays = require('./displays');
 const agents = require('./agents');
-const fullscreen = require('./fullscreen');
 const formatStats = require('./format-stats');
 
 const DEFAULT_HEIGHT = 420;
@@ -173,15 +172,6 @@ let theme = 'ink';
 let favorites = [];
 /** @type {Record<string, {target?: string}>} */
 let agentConfigs = {};
-let idleBreath = true;
-let edgePeek = true;
-let fullscreenAutoHide = true;
-let quoteBubbles = true;
-let hiddenByFullscreen = false;
-let fullscreenWatcher = null;
-let agentStatusTimer = null;
-let agentPanelOpen = false;
-let lastAgentStatuses = null;
 
 function toAssetUrl(absPath) {
   return pathToFileURL(absPath).href;
@@ -286,10 +276,6 @@ function defaultSettings() {
     theme: 'ink',
     favorites: [],
     agentConfigs: {},
-    idleBreath: true,
-    edgePeek: true,
-    fullscreenAutoHide: true,
-    quoteBubbles: true,
   };
 }
 
@@ -326,10 +312,6 @@ function saveSettings() {
       theme,
       favorites,
       agentConfigs,
-      idleBreath,
-      edgePeek,
-      fullscreenAutoHide,
-      quoteBubbles,
     };
     fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
     fs.writeFileSync(settingsPath(), JSON.stringify(data, null, 2), 'utf8');
@@ -351,10 +333,6 @@ function applySettings(s) {
     ? Array.from(new Set(s.favorites.filter((x) => typeof x === 'string' && x)))
     : [];
   agentConfigs = agents.normalizeSavedAgentConfigs(s.agentConfigs);
-  idleBreath = s.idleBreath !== false;
-  edgePeek = s.edgePeek !== false;
-  fullscreenAutoHide = s.fullscreenAutoHide !== false;
-  quoteBubbles = s.quoteBubbles !== false;
   // Prefer grokBotUri; fall back to legacy grokUrl only if it is already a grokbot: link
   if (typeof s.grokBotUri === 'string' && s.grokBotUri.trim()) {
     grokBotUri = normalizeGrokBotUri(s.grokBotUri);
@@ -418,10 +396,6 @@ function publicState() {
     theme,
     favorites,
     agents: agents.mergeAgentConfigs(agentConfigs),
-    idleBreath,
-    edgePeek,
-    fullscreenAutoHide,
-    quoteBubbles,
     character: ch
       ? {
           id: ch.id,
@@ -559,12 +533,10 @@ function showManager() {
   sendManagerState();
   managerWin.show();
   managerWin.focus();
-  refreshAgentStatuses();
 }
 
 function showPet() {
   if (!petWin || petWin.isDestroyed()) createPetWindow(null);
-  hiddenByFullscreen = false;
   petVisible = true;
   petWin.show();
   applyPetWindowFlags();
@@ -572,7 +544,6 @@ function showPet() {
 }
 
 function hidePet() {
-  hiddenByFullscreen = false;
   if (petWin && !petWin.isDestroyed()) petWin.hide();
   petVisible = false;
   broadcast();
@@ -592,57 +563,6 @@ function focusPet() {
     petWin.show();
     petWin.focus();
   }
-}
-
-let agentProbeBusy = false;
-
-async function refreshAgentStatuses() {
-  if (agentProbeBusy) return lastAgentStatuses;
-  agentProbeBusy = true;
-  try {
-    const res = await agents.probeAgentStatuses();
-    lastAgentStatuses = res;
-    if (petWin && !petWin.isDestroyed()) petWin.webContents.send('agents:status', res);
-    if (managerWin && !managerWin.isDestroyed()) managerWin.webContents.send('agents:status', res);
-    return res;
-  } catch (_) {
-    return lastAgentStatuses;
-  } finally {
-    agentProbeBusy = false;
-  }
-}
-
-function syncFullscreenWatcher() {
-  if (!fullscreenAutoHide) {
-    if (fullscreenWatcher) fullscreenWatcher.stop();
-    if (hiddenByFullscreen) {
-      hiddenByFullscreen = false;
-      if (petVisible && petWin && !petWin.isDestroyed()) petWin.showInactive();
-    }
-    return;
-  }
-  if (!fullscreenWatcher) {
-    fullscreenWatcher = fullscreen.createFullscreenWatcher({
-      ignorePid: process.pid,
-      intervalMs: 1500,
-      onChange: (isFs) => {
-        if (!fullscreenAutoHide || !petWin || petWin.isDestroyed()) return;
-        if (isFs) {
-          if (petVisible && petWin.isVisible()) {
-            hiddenByFullscreen = true;
-            petWin.hide();
-          }
-        } else if (hiddenByFullscreen) {
-          hiddenByFullscreen = false;
-          if (petVisible) {
-            petWin.showInactive();
-            applyPetWindowFlags();
-          }
-        }
-      },
-    });
-  }
-  fullscreenWatcher.start();
 }
 
 function setCharacter(index, variantIndex) {
@@ -768,8 +688,6 @@ async function launchAgentById(id) {
   });
   if (!res.ok && res.error) {
     emitLine(res.error, false);
-  } else {
-    setTimeout(() => { refreshAgentStatuses(); }, 1200);
   }
   return res;
 }
@@ -875,26 +793,6 @@ function buildTrayMenu() {
     { label: '下一个角色', click: () => setCharacter(currentIndex + 1, 0) },
     { type: 'separator' },
     {
-      label: '贴边半藏（探头）',
-      type: 'checkbox',
-      checked: !!edgePeek,
-      click: (item) => {
-        edgePeek = !!item.checked;
-        broadcast();
-      },
-    },
-    {
-      label: '全屏自动隐藏',
-      type: 'checkbox',
-      checked: !!fullscreenAutoHide,
-      click: (item) => {
-        fullscreenAutoHide = !!item.checked;
-        syncFullscreenWatcher();
-        broadcast();
-      },
-    },
-    { type: 'separator' },
-    {
       label: '退出',
       click: () => {
         app.isQuitting = true;
@@ -906,7 +804,7 @@ function buildTrayMenu() {
 
 function updateTrayMenu(force) {
   if (!tray) return;
-  const sig = `${petVisible ? 1 : 0}:${edgePeek ? 1 : 0}:${fullscreenAutoHide ? 1 : 0}:${tools ? tools.status : 'idle'}:${tools ? tools.phase : 'focus'}`;
+  const sig = `${petVisible ? 1 : 0}:${tools ? tools.status : 'idle'}:${tools ? tools.phase : 'focus'}`;
   if (!force && sig === lastTrayMenuSig) return;
   lastTrayMenuSig = sig;
   tray.setContextMenu(buildTrayMenu());
@@ -1008,47 +906,6 @@ function registerIpc() {
   ipcMain.on('manager:set-height', (_e, h) => setDisplayHeight(h));
   ipcMain.on('manager:set-always-on-top', (_e, v) => setAlwaysOnTop(v));
   ipcMain.on('manager:set-click-through', (_e, v) => setClickThrough(v));
-  ipcMain.on('manager:set-idle-breath', (_e, v) => {
-    idleBreath = !!v;
-    broadcast();
-  });
-  ipcMain.on('manager:set-edge-peek', (_e, v) => {
-    edgePeek = !!v;
-    broadcast();
-  });
-  ipcMain.on('manager:set-fullscreen-auto-hide', (_e, v) => {
-    fullscreenAutoHide = !!v;
-    syncFullscreenWatcher();
-    broadcast();
-  });
-  ipcMain.on('manager:set-quote-bubbles', (_e, v) => {
-    quoteBubbles = !!v;
-    broadcast();
-  });
-  ipcMain.handle('pet:check-edge-snap', () => {
-    if (!edgePeek || !petWin || petWin.isDestroyed()) return { edge: null };
-    try {
-      const b = petWin.getBounds();
-      const disp = screen.getDisplayMatching(b);
-      const wa = disp.workArea;
-      const edge = fullscreen.computeEdgeSnap(b, wa, 26);
-      if (edge === 'left') {
-        petWin.setPosition(Math.round(wa.x), b.y);
-        saveSettings();
-      } else if (edge === 'right') {
-        petWin.setPosition(Math.round(wa.x + wa.width - b.width), b.y);
-        saveSettings();
-      }
-      return { edge };
-    } catch (_) {
-      return { edge: null };
-    }
-  });
-  ipcMain.on('pet:agents-panel-open', (_e, open) => {
-    agentPanelOpen = !!open;
-    if (agentPanelOpen) refreshAgentStatuses();
-  });
-  ipcMain.handle('app:get-agent-statuses', () => refreshAgentStatuses());
   ipcMain.on('manager:set-theme', (_e, v) => setTheme(v));
   ipcMain.on('manager:toggle-favorite', (_e, charId) => toggleFavorite(charId));
   ipcMain.handle('manager:set-hotkey', (_e, nextAccel) => {
@@ -1524,15 +1381,6 @@ function startDeskTools() {
     }
   }, 1500);
 
-  syncFullscreenWatcher();
-
-  agentStatusTimer = setInterval(() => {
-    const managerVis = !!(managerWin && !managerWin.isDestroyed() && managerWin.isVisible());
-    if (managerVis || agentPanelOpen) {
-      refreshAgentStatuses();
-    }
-  }, 8000);
-
   screen.on('display-added', () => {
     broadcastTools();
     ensurePetOnScreen();
@@ -1550,11 +1398,8 @@ function startDeskTools() {
 function stopDeskTools() {
   if (toolsTimer) clearInterval(toolsTimer);
   if (hwTimer) clearInterval(hwTimer);
-  if (agentStatusTimer) clearInterval(agentStatusTimer);
   toolsTimer = null;
   hwTimer = null;
-  agentStatusTimer = null;
-  if (fullscreenWatcher) fullscreenWatcher.stop();
   stopSleep();
   saveToolsNow();
 }

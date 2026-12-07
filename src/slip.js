@@ -33,7 +33,6 @@
   const sealExtend = document.getElementById('sealExtend');
 
   const dockPanelBtns = Array.from(document.querySelectorAll('.dock-btn[data-panel]'));
-  const dockAgents = document.getElementById('dockAgents');
   const agentItems = Array.from(document.querySelectorAll('.agent-item[data-agent]'));
 
   let state = null;
@@ -71,15 +70,6 @@
       } catch (_) {}
     }
     activePanel = name;
-    if (window.petAPI && typeof window.petAPI.setAgentsPanelOpen === 'function') {
-      window.petAPI.setAgentsPanelOpen(name === 'agents');
-    }
-    if (name === 'agents' && window.petAPI && typeof window.petAPI.getAgentStatuses === 'function') {
-      window.petAPI.getAgentStatuses().then(applyAgentStatuses).catch(() => {});
-    }
-    if (typeof window.onPetPanelVisibilityChange === 'function') {
-      window.onPetPanelVisibilityChange(true);
-    }
     render();
   }
 
@@ -87,12 +77,6 @@
     if (editing) closeEditor(false);
     if (formMode) closeForm();
     activePanel = null;
-    if (window.petAPI && typeof window.petAPI.setAgentsPanelOpen === 'function') {
-      window.petAPI.setAgentsPanelOpen(false);
-    }
-    if (typeof window.onPetPanelVisibilityChange === 'function') {
-      window.onPetPanelVisibilityChange(false);
-    }
     if (typeof window.setPetPanelSide === 'function') window.setPetPanelSide(null);
     render();
   }
@@ -273,34 +257,11 @@
     queueFit();
   }
 
-  function applyAgentStatuses(statuses) {
-    if (!statuses || typeof statuses !== 'object') return;
-    let anyOnline = false;
-    agentItems.forEach((btn) => {
-      const id = btn.dataset.agent;
-      const st = statuses[id];
-      const online = !!(st && st.running);
-      if (online) anyOnline = true;
-      const badge = btn.querySelector('.agent-status');
-      const txt = btn.querySelector('.agent-status-text');
-      if (badge) badge.dataset.status = online ? 'online' : 'offline';
-      if (txt) txt.textContent = (st && st.label) || (online ? '运行中' : '未启动');
-    });
-    if (dockAgents) dockAgents.dataset.anyOnline = anyOnline ? '1' : '0';
-  }
-
   function applyState(next) {
     if (!next || typeof next !== 'object' || next.error) return;
     const prev = state;
     if (prev && prev.status !== 'ended' && next.status === 'ended') {
       viewing = next.phase === 'focus' ? 'break' : 'focus';
-    }
-    if (prev && typeof window.showPetQuote === 'function') {
-      if (prev.status === 'idle' && next.status === 'running' && next.phase === 'focus') {
-        window.showPetQuote('pomo-start');
-      } else if (prev.status !== 'ended' && next.status === 'ended') {
-        window.showPetQuote(next.phase === 'break' ? 'break-end' : 'pomo-end');
-      }
     }
     if (next.armed === 'focus' || next.armed === 'break') viewing = next.armed;
     state = next;
@@ -619,13 +580,8 @@
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const id = btn.dataset.agent;
-      const nameEl = btn.querySelector('.agent-meta strong');
-      const agentName = nameEl ? nameEl.textContent : id;
       if (window.petAPI && typeof window.petAPI.openAgent === 'function') {
         window.petAPI.openAgent(id);
-      }
-      if (typeof window.showPetQuote === 'function') {
-        window.showPetQuote('agent', { agentName });
       }
       closePanel();
     });
@@ -642,12 +598,6 @@
     if (!window.petAPI) return;
     if (typeof window.petAPI.getTools === 'function') {
       window.petAPI.getTools().then(applyState).catch(() => {});
-    }
-    if (typeof window.petAPI.getAgentStatuses === 'function') {
-      window.petAPI.getAgentStatuses().then(applyAgentStatuses).catch(() => {});
-    }
-    if (typeof window.petAPI.onAgentStatuses === 'function') {
-      window.petAPI.onAgentStatuses(applyAgentStatuses);
     }
     if (typeof window.petAPI.onToolsState === 'function') window.petAPI.onToolsState(applyState);
     if (typeof window.petAPI.onToolsLine === 'function') {

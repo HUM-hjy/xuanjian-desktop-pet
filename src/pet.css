@@ -1,3 +1,5 @@
+/* 桌宠本体窗口 + 悬停线性图标底栏（无 backdrop-filter，保证透明窗拖拽顺滑） */
+
 html, body {
   margin: 0;
   padding: 0;
@@ -9,6 +11,10 @@ html, body {
   -webkit-user-select: none;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 #stage {
   position: relative;
   width: 100%;
@@ -16,7 +22,7 @@ html, body {
   background: transparent;
 }
 
-/* Sprite + dock share one layout box so they never visually detach */
+/* Sprite + pill + dock share one compositor stack so drag never splits them */
 #petStack {
   position: absolute;
   left: 0;
@@ -26,46 +32,58 @@ html, body {
   align-items: center;
   width: max-content;
   max-width: 100%;
-  /* One compositor layer for the whole stack during window moves */
   transform: translate3d(0, 0, 0);
+  filter: drop-shadow(0 10px 16px rgba(18, 12, 4, 0.34));
+}
+
+#petStack:has(#pet.dragging) {
+  filter: none;
 }
 
 #pet {
   position: relative;
-  left: auto;
-  top: auto;
   display: block;
   image-rendering: auto;
   pointer-events: auto;
   cursor: grab;
-  /* No independent will-change/transform layer — that desyncs from the dock on Win */
   transform: none;
   will-change: auto;
+  opacity: 1;
+  transition: opacity 0.16s ease;
 }
 
 #pet.dragging {
   cursor: grabbing;
 }
 
+/* —— 悬浮线性 SVG 图标底栏 —— */
 .dock {
   position: relative;
-  left: auto;
-  bottom: auto;
-  transform: none;
   display: flex;
-  gap: 6px;
-  margin-top: 2px;
-  padding: 6px 8px;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 5px 8px;
   border-radius: 999px;
-  /* Solid fill — backdrop-filter on transparent Electron windows lags/detaches while dragging on Windows */
-  background: rgba(18, 18, 22, 0.88);
-  border: 1px solid rgba(212, 176, 106, 0.28);
+  background: rgba(20, 17, 13, 0.94);
+  border: 1px solid rgba(214, 182, 118, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 238, 0.06),
+    0 6px 16px rgba(0, 0, 0, 0.38);
   -webkit-app-region: no-drag;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s ease;
-  z-index: 5;
+  z-index: 6;
   flex-shrink: 0;
+}
+
+:root[data-theme="paper"] .dock {
+  background: rgba(248, 243, 232, 0.96);
+  border-color: rgba(132, 105, 58, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 6px 14px rgba(32, 22, 10, 0.16);
 }
 
 .dock.show {
@@ -73,30 +91,89 @@ html, body {
   pointer-events: auto;
 }
 
-.dock button {
+.dock-sep {
+  width: 1px;
+  height: 15px;
+  background: rgba(214, 182, 118, 0.22);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+:root[data-theme="paper"] .dock-sep {
+  background: rgba(132, 105, 58, 0.24);
+}
+
+.dock-btn {
+  position: relative;
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.12);
-  background: rgba(255,255,255,0.08);
-  color: #f3f1ea;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #dfd5c2;
   cursor: pointer;
-  font-size: 13px;
-  line-height: 1;
   display: grid;
   place-items: center;
   padding: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.dock button:hover {
-  background: rgba(212, 176, 106, 0.22);
-  border-color: rgba(212, 176, 106, 0.45);
+.dock-btn svg {
+  width: 15px;
+  height: 15px;
+  display: block;
 }
 
-#dockGrok {
-  color: #e8c97a;
-  border-color: rgba(212, 176, 106, 0.4);
+.dock-btn:hover {
+  background: rgba(214, 182, 118, 0.16);
+  border-color: rgba(214, 182, 118, 0.36);
+  color: #fff6e5;
 }
-#dockGrok:hover {
-  background: rgba(212, 176, 106, 0.28);
+
+.dock-btn.is-active {
+  background: rgba(214, 182, 118, 0.22);
+  border-color: rgba(214, 182, 118, 0.62);
+  color: #f0d598;
+}
+
+.dock-btn.dock-accent {
+  color: #e6c67e;
+}
+
+:root[data-theme="paper"] .dock-btn {
+  color: rgba(44, 38, 31, 0.76);
+}
+
+:root[data-theme="paper"] .dock-btn:hover {
+  background: rgba(132, 105, 58, 0.12);
+  border-color: rgba(132, 105, 58, 0.36);
+  color: #2c261f;
+}
+
+:root[data-theme="paper"] .dock-btn.is-active {
+  background: rgba(166, 61, 52, 0.10);
+  border-color: rgba(166, 61, 52, 0.45);
+  color: #a63d34;
+}
+
+:root[data-theme="paper"] .dock-btn.dock-accent {
+  color: #8f6d31;
+}
+
+/* 备忘录有待办时的微弱圆点标记 */
+#dockMemo[data-has-tasks="1"]::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d6b676;
+  box-shadow: 0 0 0 1.5px rgba(20, 17, 13, 0.94);
+}
+
+:root[data-theme="paper"] #dockMemo[data-has-tasks="1"]::after {
+  background: #a63d34;
+  box-shadow: 0 0 0 1.5px rgba(248, 243, 232, 0.96);
 }

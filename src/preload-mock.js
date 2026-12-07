@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const toolsLogic = require('./tools-logic');
+const agents = require('./agents');
 const STATE = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'mock-state.json'), 'utf8'));
 
 function localPetUrl(url) {
@@ -23,6 +24,10 @@ function localPetUrl(url) {
   else Object.keys(node).forEach((key) => rewritePets(node[key]));
 })(STATE);
 
+STATE.theme = STATE.theme || 'ink';
+STATE.favorites = Array.isArray(STATE.favorites) ? STATE.favorites : [];
+STATE.agents = agents.defaultAgents();
+
 let tools = toolsLogic.loadState({
   focusMinutes: 25,
   breakMinutes: 5,
@@ -40,7 +45,7 @@ let tools = toolsLogic.loadState({
     },
   ],
 }, Date.now());
-const listeners = { state: [], line: [], hardware: [] };
+const listeners = { state: [], line: [], hardware: [], panel: [], petState: [], managerState: [] };
 let displays = { count: 1, topology: 'external', active: 'external', activeExternal: 1, activeInternal: 0 };
 
 function view() {
@@ -55,13 +60,33 @@ function emit(kind, payload) {
 
 contextBridge.exposeInMainWorld('petAPI', {
   getState: async () => STATE,
-  onManagerState: () => () => {},
-  onPetState: () => () => {},
+  onManagerState: (cb) => {
+    listeners.managerState.push(cb);
+    return () => {};
+  },
+  onPetState: (cb) => {
+    listeners.petState.push(cb);
+    return () => {};
+  },
   openManager() {}, contextMenu() {}, hidePetSelf() {}, nextVariant() {},
   resized() {}, drag() {}, next() {}, prev() {}, select() {}, setVariant() {},
   togglePet() {}, showPet() {}, hidePet() {}, setHeight() {}, setAlwaysOnTop() {},
   setClickThrough() {}, setIgnoreMouse() {}, minimizeManager() {}, quit() {},
-  setAvatarCrop() {}, clearAvatarCrop() {}, openGrok() {},
+  setAvatarCrop() {}, clearAvatarCrop() {}, openGrok: async () => ({ ok: true }),
+  setTheme(t) { STATE.theme = t === 'paper' ? 'paper' : 'ink'; emit('petState', STATE); emit('managerState', STATE); },
+  toggleFavorite(id) {
+    if (STATE.favorites.includes(id)) STATE.favorites = STATE.favorites.filter((x) => x !== id);
+    else STATE.favorites.push(id);
+    emit('managerState', STATE);
+  },
+  setHotkey: async (accel) => ({ ok: true, hotkey: accel }),
+  openAgent: async (id) => ({ ok: true, via: 'mock', id }),
+  saveAgentConfig: async () => ({ ok: true, agents: STATE.agents }),
+  getAnchorSide: async () => 'right',
+  onOpenPanel: (cb) => {
+    listeners.panel.push(cb);
+    return () => {};
+  },
   getPetPosition: async () => ({ x: 40, y: 40 }),
   movePet() {},
   async pickImage() { return null; },
@@ -102,11 +127,7 @@ contextBridge.exposeInMainWorld('petAPI', {
     }
     const result = toolsLogic.reduce(tools, action, Date.now());
     if (!result.error) {
-      const prev = tools;
       tools = result.state;
-      if (toolsLogic.focusRunning(tools) && !(prev.status === 'running' && prev.phase === 'focus')) {
-        /* focus entered */
-      }
       for (const ev of result.events) emit('line', { text: ev.text });
     }
     const next = view();

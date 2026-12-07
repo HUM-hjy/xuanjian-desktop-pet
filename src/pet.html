@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="ink">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; font-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
@@ -10,82 +10,206 @@
 <body>
   <div id="stage">
     <p id="line" class="pet-line" hidden></p>
+
     <div id="petStack">
       <img id="pet" alt="" draggable="false" />
-      <div id="sealWrap" class="seal-wrap" hidden>
-        <button type="button" id="seal" class="focus-seal" aria-label="单击暂停，双击展开"><span id="sealTime">25:00</span></button>
+
+      <!-- 极简悬浮倒计时胶囊（仅在运行或暂停且番茄钟面板未展开时显示） -->
+      <div id="pomoPill" class="pomo-pill" hidden>
+        <span id="pillDot" class="pill-dot"></span>
+        <span id="pillTime" class="pill-time">25:00</span>
+        <button type="button" id="pillToggle" class="pill-btn" title="暂停 / 继续" aria-label="暂停或继续">
+          <svg class="ico-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="6" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="18"/></svg>
+          <svg class="ico-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="8 6 19 12 8 18 8 6"/></svg>
+        </button>
+        <button type="button" id="pillExpand" class="pill-btn" title="展开番茄钟" aria-label="展开番茄钟">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <div class="pill-progress"><div id="pillProgressBar" class="pill-progress-bar"></div></div>
       </div>
+
+      <!-- 悬停线性图标底栏 -->
       <div id="dock" class="dock" hidden>
-        <button type="button" id="dockToggle" title="显示/隐藏">👁</button>
-        <button type="button" id="dockVariant" title="切换造型">🎭</button>
-        <button type="button" id="dockGrok" title="打开 Grok Bot">✦</button>
-        <button type="button" id="dockManage" title="打开角色库">☰</button>
+        <button type="button" id="dockPomo" class="dock-btn" data-panel="pomo" title="番茄钟">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
+        </button>
+        <button type="button" id="dockMemo" class="dock-btn" data-panel="memo" title="备忘录">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+        </button>
+        <button type="button" id="dockDesk" class="dock-btn" data-panel="desk" title="性能与切屏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/><path d="M7 10h2.5l1.5-2.5 2 5 1.5-2.5H17"/></svg>
+        </button>
+        <span class="dock-sep"></span>
+        <button type="button" id="dockAgents" class="dock-btn dock-accent" data-panel="agents" title="打开 AI 助手">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><circle cx="19" cy="18" r="1.5"/></svg>
+        </button>
+        <span class="dock-sep"></span>
+        <button type="button" id="dockVariant" class="dock-btn" title="切换造型">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3 8 12 13 21 8 12 3"/><polyline points="3 13 12 18 21 13"/><polyline points="3 17.5 12 22 21 17.5"/></svg>
+        </button>
+        <button type="button" id="dockManage" class="dock-btn" title="角色库与设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button type="button" id="dockToggle" class="dock-btn" title="隐藏桌宠">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+        </button>
       </div>
     </div>
-    <section id="slip" class="slip is-collapsed" hidden aria-label="笺">
-      <div class="slip-collapsed">
-        <button type="button" id="memoOpenCollapsed" class="memo-mark" aria-label="打开备忘">备</button>
-        <span class="col-rule"></span>
-        <button type="button" id="colPomo" class="col-pomo">25:00</button>
-      </div>
-      <div class="slip-expanded">
-        <button type="button" id="memoOpen" class="memo-mark memo-mark-corner" aria-label="打开备忘">备</button>
-        <button type="button" id="collapseBtn" class="collapse-word">收</button>
-        <div class="pomo">
-          <div class="pomo-labels">
-            <button type="button" id="labelFocus" class="pomo-label is-current">专注</button>
-            <button type="button" id="labelBreak" class="pomo-label">休息</button>
+
+    <!-- 独立四大工具浮窗（平时隐藏，点哪个开哪个，绝不互锁） -->
+    <section id="panel" class="panel" hidden aria-label="桌宠工具">
+
+      <!-- 1. 番茄钟 -->
+      <div class="panel-view" data-view="pomo">
+        <div class="panel-head">
+          <div class="pomo-seg">
+            <button type="button" id="labelFocus" class="seg-btn is-current">专注</button>
+            <button type="button" id="labelBreak" class="seg-btn">休息</button>
           </div>
-          <button type="button" id="digits" class="digits">25:00</button>
+          <button type="button" class="panel-close" data-close-panel title="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="pomo-body">
+          <button type="button" id="digits" class="digits" title="点击修改分钟数">25:00</button>
           <input id="digitsInput" class="digits-input" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="分钟" hidden />
+          <div class="pomo-track"><div id="pomoProgressBar" class="pomo-track-fill"></div></div>
+          <div class="pomo-presets">
+            <button type="button" class="preset-btn" data-min="15">15分</button>
+            <button type="button" class="preset-btn" data-min="25">25分</button>
+            <button type="button" class="preset-btn" data-min="45">45分</button>
+            <button type="button" class="preset-btn" data-min="60">60分</button>
+          </div>
           <div class="pomo-actions">
-            <button type="button" id="pomoAction" class="pomo-action">开始</button>
-            <button type="button" id="pomoRestart" class="pomo-action pomo-restart" hidden>重启</button>
+            <button type="button" id="pomoAction" class="pomo-btn primary">
+              <svg class="act-ico act-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+              <svg class="act-ico act-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>
+              <span id="pomoActionText">开始</span>
+            </button>
+            <button type="button" id="pomoRestart" class="pomo-btn" hidden title="恢复到设定时长">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <span>重置</span>
+            </button>
+            <button type="button" id="pomoMinimize" class="pomo-btn icon-only" hidden title="收起为悬浮胶囊">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
           </div>
         </div>
-        <div class="hw" id="hw">
-          <div class="hw-row"><span class="hw-label">处理器</span><span class="hw-num" id="hwCpu">—</span><span class="hw-spark" id="sparkCpu"></span></div>
-          <div class="hw-row"><span class="hw-label">内存</span><span class="hw-num" id="hwMem">—</span><span class="hw-spark" id="sparkMem"></span></div>
-          <div class="hw-row"><span class="hw-label">显卡</span><span class="hw-num" id="hwGpu">读不到</span><span class="hw-spark" id="sparkGpu"></span></div>
-          <div class="hw-row"><span class="hw-label">上下</span><span class="hw-num" id="hwNet">—</span><span class="hw-spark" id="sparkNet"></span></div>
-        </div>
-        <div class="seals">
-          <button type="button" id="sealInternal" class="mini-seal hollow"><span>主<br>屏</span></button>
-          <button type="button" id="sealExtend" class="mini-seal hollow"><span>扩<br>展</span></button>
-        </div>
       </div>
-      <div class="slip-memo">
-        <div class="memo-bar">
-          <span class="memo-title">备忘</span>
-          <button type="button" id="memoClose" class="collapse-word memo-close">收</button>
+
+      <!-- 2. 备忘录 -->
+      <div class="panel-view" data-view="memo">
+        <div class="panel-head">
+          <div class="panel-title-group">
+            <span class="panel-title">备忘录</span>
+            <span id="memoCount" class="panel-badge">0</span>
+          </div>
+          <div class="panel-head-actions">
+            <button type="button" id="taskAddHead" class="panel-icon-btn" title="新建备忘">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button type="button" class="panel-close" data-close-panel title="关闭">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+            </button>
+          </div>
         </div>
         <div class="task-scroll" id="taskScroll">
           <ul class="task-list" id="taskList"></ul>
           <form id="taskForm" class="task-form" hidden>
             <p class="form-kicker" id="formKicker">添一笔</p>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-head"><span class="field-label">日期</span><span class="field-hint">年-月-日</span></span>
+                <input id="taskDate" type="text" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" />
+              </label>
+              <label class="field">
+                <span class="field-head"><span class="field-label">时刻</span><span class="field-hint">时:分</span></span>
+                <input id="taskTime" type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" />
+              </label>
+            </div>
             <label class="field">
-              <span class="field-label">日期</span>
-              <span class="field-hint">年-月-日</span>
-              <input id="taskDate" type="text" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" />
-            </label>
-            <label class="field">
-              <span class="field-label">时刻</span>
-              <span class="field-hint">时:分</span>
-              <input id="taskTime" type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" />
-            </label>
-            <label class="field">
-              <span class="field-label">一句</span>
-              <textarea id="taskText" maxlength="80" rows="3" autocomplete="off"></textarea>
+              <span class="field-head"><span class="field-label">内容</span><span class="field-hint">至多八十字</span></span>
+              <textarea id="taskText" maxlength="80" rows="2" autocomplete="off" placeholder="写下待办或截止事项…"></textarea>
             </label>
             <p id="taskError" class="task-error" hidden></p>
             <div class="form-actions">
-              <button type="submit" id="taskSave">记下</button>
-              <button type="button" id="taskCancel">取消</button>
+              <button type="button" id="taskCancel" class="btn-cancel">取消</button>
+              <button type="submit" id="taskSave" class="btn-save">保存</button>
             </div>
           </form>
-          <button type="button" id="taskAdd" class="add-task">添一笔</button>
+          <button type="button" id="taskAdd" class="add-task">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>新建事项</span>
+          </button>
         </div>
       </div>
+
+      <!-- 3. 性能与屏幕 -->
+      <div class="panel-view" data-view="desk">
+        <div class="panel-head">
+          <span class="panel-title">状态与屏幕</span>
+          <button type="button" class="panel-close" data-close-panel title="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="hw" id="hw">
+          <div class="hw-row"><span class="hw-label">处理器</span><span class="hw-num" id="hwCpu">—</span><span class="hw-spark" id="sparkCpu"></span></div>
+          <div class="hw-row"><span class="hw-label">内存</span><span class="hw-num" id="hwMem">—</span><span class="hw-spark" id="sparkMem"></span></div>
+          <div class="hw-row"><span class="hw-label">显卡</span><span class="hw-num" id="hwGpu">读不到</span><span class="hw-spark" id="sparkGpu"></span></div>
+          <div class="hw-row"><span class="hw-label">上下网</span><span class="hw-num" id="hwNet">—</span><span class="hw-spark" id="sparkNet"></span></div>
+        </div>
+        <div class="seals-grid">
+          <button type="button" id="sealInternal" class="display-card hollow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <div><strong>主屏</strong><small>仅外接屏</small></div>
+          </button>
+          <button type="button" id="sealExtend" class="display-card hollow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="11" height="9" rx="1.5"/><rect x="15" y="7" width="7" height="10" rx="1.5"/><line x1="5" y1="18" x2="10" y2="18"/><line x1="7.5" y1="14" x2="7.5" y2="18"/></svg>
+            <div><strong>双屏</strong><small>扩展模式</small></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. 打开 AI 助手 -->
+      <div class="panel-view" data-view="agents">
+        <div class="panel-head">
+          <span class="panel-title">打开 AI 助手</span>
+          <button type="button" class="panel-close" data-close-panel title="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="agent-list" id="agentList">
+          <button type="button" class="agent-item" data-agent="codex">
+            <span class="agent-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="13.5" y1="5" x2="10.5" y2="19"/></svg>
+            </span>
+            <span class="agent-meta"><strong>Codex</strong><small>OpenAI Codex</small></span>
+            <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+          </button>
+          <button type="button" class="agent-item" data-agent="antg">
+            <span class="agent-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 16-8-4-8 4 8-16z"/></svg>
+            </span>
+            <span class="agent-meta"><strong>Antigravity</strong><small>ANTG IDE</small></span>
+            <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+          </button>
+          <button type="button" class="agent-item" data-agent="dsh">
+            <span class="agent-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+            </span>
+            <span class="agent-meta"><strong>DSH</strong><small>DeepSeek Harness</small></span>
+            <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+          </button>
+          <button type="button" class="agent-item" data-agent="bot">
+            <span class="agent-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="3"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M12 3v3"/></svg>
+            </span>
+            <span class="agent-meta"><strong>Grok Bot</strong><small>Desktop Bot</small></span>
+            <svg class="agent-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+          </button>
+        </div>
+      </div>
+
     </section>
   </div>
   <script src="format-stats.js"></script>

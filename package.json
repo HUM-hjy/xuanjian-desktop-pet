@@ -1,7 +1,7 @@
 {
   "name": "xuanjian-desktop-pet",
-  "version": "3.4.2",
-  "description": "玄鉴仙族 · 水墨桌宠（拖动锁窗 / 打开 Grok Bot / 自定义改名）",
+  "version": "4.0.0",
+  "description": "玄鉴仙族 · 水墨桌宠（墨笺/宣纸双主题 / 番茄钟 / 备忘录 / 硬件与屏幕 / 多 AI 助手）",
   "main": "src/main.js",
   "author": "CC C",
   "license": "UNLICENSED",

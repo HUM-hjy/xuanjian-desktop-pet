@@ -1,31 +1,48 @@
 'use strict';
 
-const grid = document.getElementById('grid');
-const toggleBtn = document.getElementById('toggleBtn');
-const quitBtn = document.getElementById('quitBtn');
-const countEl = document.getElementById('count');
+const navItems = Array.from(document.querySelectorAll('.nav-item[data-tab]'));
+const tabViews = Array.from(document.querySelectorAll('.tab-view[data-tab]'));
+const pageHeading = document.getElementById('pageHeading');
+const searchWrap = document.getElementById('searchWrap');
 const searchEl = document.getElementById('search');
+const detailPane = document.getElementById('detailPane');
+
+const toggleBtn = document.getElementById('toggleBtn');
+const toggleBtnText = document.getElementById('toggleBtnText');
+const themeToggleBtn = document.getElementById('themeToggleBtn');
+const themeToggleLabel = document.getElementById('themeToggleLabel');
+const quitBtn = document.getElementById('quitBtn');
+const minBtn = document.getElementById('minBtn');
+const closeBtn = document.getElementById('closeBtn');
+
+const filterPills = Array.from(document.querySelectorAll('.filter-pill[data-filter]'));
+const countEl = document.getElementById('count');
+const addCharBtn = document.getElementById('addCharBtn');
+const grid = document.getElementById('grid');
+
 const heroImg = document.getElementById('heroImg');
 const heroName = document.getElementById('heroName');
 const heroTitle = document.getElementById('heroTitle');
-const variantBar = document.getElementById('variantBar');
 const variantChip = document.getElementById('variantChip');
-const footerSel = document.getElementById('footerSel');
+const variantBar = document.getElementById('variantBar');
+const detailFavBtn = document.getElementById('detailFavBtn');
+const renameCharBtn = document.getElementById('renameCharBtn');
+const detailShowBtn = document.getElementById('detailShowBtn');
+const detailAgentBtns = Array.from(document.querySelectorAll('#detailAgentRow [data-agent]'));
+
+const themeOptInk = document.getElementById('themeOptInk');
+const themeOptPaper = document.getElementById('themeOptPaper');
 const sizeRange = document.getElementById('sizeRange');
 const sizeVal = document.getElementById('sizeVal');
 const topCheck = document.getElementById('topCheck');
 const throughCheck = document.getElementById('throughCheck');
-const hotkeyLabel = document.getElementById('hotkeyLabel');
-const minBtn = document.getElementById('minBtn');
-const closeBtn = document.getElementById('closeBtn');
-const appearance = document.getElementById('appearance');
-const appearToggle = document.getElementById('appearToggle');
-const appearHint = document.getElementById('appearHint');
-const appearChevron = document.getElementById('appearChevron');
-const cropEditBtn = document.getElementById('cropEditBtn');
-const heroArtBtn = document.getElementById('heroArtBtn');
-const openGrokBtn = document.getElementById('openGrokBtn');
-const addCharBtn = document.getElementById('addCharBtn');
+const hotkeyKeys = document.getElementById('hotkeyKeys');
+const hotkeyRecordBtn = document.getElementById('hotkeyRecordBtn');
+const hotkeyResetBtn = document.getElementById('hotkeyResetBtn');
+const hotkeyStatus = document.getElementById('hotkeyStatus');
+
+const agentsGrid = document.getElementById('agentsGrid');
+
 const addModal = document.getElementById('addModal');
 const addCloseBtn = document.getElementById('addCloseBtn');
 const addCancelBtn = document.getElementById('addCancelBtn');
@@ -41,32 +58,19 @@ const addTitle = document.getElementById('addTitle');
 const addSub = document.getElementById('addSub');
 const addNameLabel = document.getElementById('addNameLabel');
 const addFileField = document.getElementById('addFileField');
-const renameCharBtn = document.getElementById('renameCharBtn');
-const cropModal = document.getElementById('cropModal');
-const cropCloseBtn = document.getElementById('cropCloseBtn');
-const cropCancelBtn = document.getElementById('cropCancelBtn');
-const cropSaveBtn = document.getElementById('cropSaveBtn');
-const cropResetBtn = document.getElementById('cropResetBtn');
-const cropImg = document.getElementById('cropImg');
-const cropViewport = document.getElementById('cropViewport');
-const cropZoom = document.getElementById('cropZoom');
-const cropZoomVal = document.getElementById('cropZoomVal');
-const cropSub = document.getElementById('cropSub');
 
 let roster = [];
 let index = 0;
 let variantIndex = 0;
 let petVisible = true;
+let theme = 'ink';
+let favorites = [];
+let agents = [];
+let currentHotkey = 'Alt+Super+P';
+let activeTab = 'gallery';
+let activeFilter = 'all';
 let query = '';
-/** @type {Record<string, {ox:number, oy:number, scale:number}>} */
-let avatarCrops = {};
-const avatarCache = new Map();
-const APPEAR_KEY = 'xuanjian.appearCollapsed';
-const SCALE_MIN = 0.5;
-const SCALE_MAX = 3.5;
-
-let cropSession = null;
-/** @type {{ mode: 'character'|'variant'|'rename-character'|'rename-variant', imagePath: string|null, variantIndex?: number }} */
+let recordingHotkey = false;
 let addSession = null;
 
 function ellipsize(s, n) {
@@ -74,32 +78,6 @@ function ellipsize(s, n) {
   return s.length <= n ? s : s.slice(0, n - 1) + '…';
 }
 
-function hotkeyPretty(accel) {
-  if (!accel) return 'Win+Alt+P';
-  return accel
-    .replace(/CommandOrControl/g, 'Ctrl')
-    .replace(/Super/g, 'Win')
-    .replace(/\+/g, '+');
-}
-
-function cropKey(charId, vIdx) {
-  return `${charId}::${vIdx || 0}`;
-}
-
-function getCrop(charId, vIdx) {
-  return avatarCrops[cropKey(charId, vIdx)] || null;
-}
-
-function cacheKey(url, crop) {
-  if (!crop) return url + '|auto';
-  return `${url}|${crop.ox.toFixed(4)},${crop.oy.toFixed(4)},${crop.scale.toFixed(3)}`;
-}
-
-function clamp(n, a, b) {
-  return Math.min(b, Math.max(a, n));
-}
-
-/** Strip leading "Name·" so 溪上翁·萧初庭 under name 溪上翁 → 萧初庭 */
 function secondaryLabel(name, title, variantLabel) {
   const rawCandidates = [variantLabel, title].filter(Boolean);
   let raw = '';
@@ -122,119 +100,208 @@ function displayTitle(ch, v) {
   return sub || '水墨立绘';
 }
 
-function footerText(ch, v) {
-  if (!ch) return '未选择';
-  const sub = secondaryLabel(ch.name, ch.title, v && v.label);
-  return sub ? `当前：${ch.name} · ${sub}` : `当前：${ch.name}`;
-}
-
-/**
- * Shared crop math used by BOTH the live editor preview and makeAvatar.
- * ox/oy = focal point in image UV (0..1 = within image; may go outside for free pan)
- * scale = zoom vs cover-fit of full image into the circle
- * Returns { left, top, dispW, dispH } in circle pixels for a circle of diameter D.
- */
-function layoutInCircle(w, h, crop, D) {
-  const scale = clamp(Number(crop && crop.scale) || 1, SCALE_MIN, SCALE_MAX);
-  const ox = Number(crop && crop.ox);
-  const oy = Number(crop && crop.oy);
-  const fx = Number.isFinite(ox) ? ox : 0.5;
-  const fy = Number.isFinite(oy) ? oy : 0.22;
-  const cover = Math.max(D / w, D / h) * scale;
-  const dispW = w * cover;
-  const dispH = h * cover;
-  const left = D / 2 - fx * dispW;
-  const top = D / 2 - fy * dispH;
-  return { left, top, dispW, dispH, scale, ox: fx, oy: fy };
-}
-
-/** Auto head-ish focal from opaque alpha bounds */
-function autoCropParams(w, h, data, step, thr) {
-  let minX = w, minY = h, maxX = -1, maxY = -1;
-  for (let y = 0; y < h; y += step) {
-    for (let x = 0; x < w; x += step) {
-      const a = data[(y * w + x) * 4 + 3];
-      if (a > thr) {
-        if (x < minX) minX = x;
-        if (y < minY) minY = y;
-        if (x > maxX) maxX = x;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  if (maxX < 0) {
-    return { ox: 0.5, oy: 0.22, scale: 1.15 };
-  }
-  const bw = maxX - minX + 1;
-  const bh = maxY - minY + 1;
-  // Focus upper third of opaque figure (face / hat)
-  const ox = (minX + bw / 2) / w;
-  const oy = (minY + bh * 0.18) / h;
-  // Zoom so roughly the head band fills ~70% of the circle
-  const headBand = Math.max(bw * 0.55, bh * 0.28);
-  const coverBase = Math.max(1 / w, 1 / h); // relative
-  // At scale=1, cover uses max(D/w,D/h). Prefer face filling circle:
-  const faceFill = Math.max(w, h) / Math.max(32, headBand);
-  const scale = clamp(faceFill * 0.55, 0.85, 2.2);
-  void coverBase;
-  return { ox, oy, scale };
-}
-
-async function makeAvatar(url, size = 96, crop = null) {
-  const key = cacheKey(url, crop);
-  if (avatarCache.has(key)) return avatarCache.get(key);
-  const promise = (async () => {
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = url;
-    await img.decode().catch(() => {});
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
-    if (!w || !h) return url;
-
-    let params = crop;
-    if (!params) {
-      const probe = document.createElement('canvas');
-      probe.width = w;
-      probe.height = h;
-      const pctx = probe.getContext('2d', { willReadFrequently: true });
-      pctx.drawImage(img, 0, 0);
-      const data = pctx.getImageData(0, 0, w, h).data;
-      const step = Math.max(1, Math.floor(Math.min(w, h) / 400));
-      params = autoCropParams(w, h, data, step, 16);
-    }
-
-    const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
-    const px = size * dpr;
-    const out = document.createElement('canvas');
-    out.width = px;
-    out.height = px;
-    const octx = out.getContext('2d');
-    octx.imageSmoothingEnabled = true;
-    octx.imageSmoothingQuality = 'high';
-    octx.beginPath();
-    octx.arc(px / 2, px / 2, px / 2, 0, Math.PI * 2);
-    octx.closePath();
-    octx.clip();
-    octx.fillStyle = '#141418';
-    octx.fillRect(0, 0, px, px);
-
-    const lay = layoutInCircle(w, h, params, px);
-    octx.drawImage(img, lay.left, lay.top, lay.dispW, lay.dispH);
-    return out.toDataURL('image/png');
-  })();
-  avatarCache.set(key, promise);
-  return promise;
-}
-
-function invalidateAvatarCacheFor(url) {
-  for (const k of [...avatarCache.keys()]) {
-    if (k === url || k.startsWith(url + '|')) avatarCache.delete(k);
-  }
-}
-
 function currentChar() {
   return roster[index] || null;
+}
+
+function isFav(id) {
+  return favorites.includes(id);
+}
+
+function makeSvg(paths, viewBox = '0 0 24 24', sw = '1.7') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', viewBox);
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', sw);
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  for (const tag of paths) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag.type);
+    Object.keys(tag).forEach((k) => {
+      if (k !== 'type') el.setAttribute(k, tag[k]);
+    });
+    svg.appendChild(el);
+  }
+  return svg;
+}
+
+function starSvg() {
+  return makeSvg([
+    { type: 'polygon', points: '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2' },
+  ]);
+}
+
+function plusSvg() {
+  return makeSvg([
+    { type: 'line', x1: '12', y1: '5', x2: '12', y2: '19' },
+    { type: 'line', x1: '5', y1: '12', x2: '19', y2: '12' },
+  ]);
+}
+
+function agentSvg(id) {
+  if (id === 'codex') {
+    return makeSvg([
+      { type: 'polyline', points: '8 7 3 12 8 17' },
+      { type: 'polyline', points: '16 7 21 12 16 17' },
+      { type: 'line', x1: '13.5', y1: '5', x2: '10.5', y2: '19' },
+    ]);
+  }
+  if (id === 'antg') {
+    return makeSvg([
+      { type: 'path', d: 'M12 3l8 16-8-4-8 4 8-16z' },
+    ]);
+  }
+  if (id === 'dsh') {
+    return makeSvg([
+      { type: 'circle', cx: '12', cy: '12', r: '9' },
+      { type: 'path', d: 'M8 12h8' },
+      { type: 'path', d: 'M12 8v8' },
+    ]);
+  }
+  return makeSvg([
+    { type: 'rect', x: '4', y: '6', width: '16', height: '12', rx: '3' },
+    { type: 'circle', cx: '9', cy: '12', r: '1' },
+    { type: 'circle', cx: '15', cy: '12', r: '1' },
+    { type: 'path', d: 'M12 3v3' },
+  ]);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  navItems.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.tab === tab);
+  });
+  tabViews.forEach((view) => {
+    view.hidden = view.dataset.tab !== tab;
+  });
+  const titles = { gallery: '角色画廊', settings: '外观与行为', agents: 'AI 助手' };
+  pageHeading.textContent = titles[tab] || '角色画廊';
+  searchWrap.hidden = tab !== 'gallery';
+  detailPane.hidden = tab !== 'gallery';
+}
+
+function applyThemeUI() {
+  const t = theme === 'paper' ? 'paper' : 'ink';
+  document.documentElement.dataset.theme = t;
+  if (themeToggleLabel) themeToggleLabel.textContent = t === 'paper' ? '宣纸' : '夜墨';
+  if (themeOptInk) themeOptInk.classList.toggle('is-active', t === 'ink');
+  if (themeOptPaper) themeOptPaper.classList.toggle('is-active', t === 'paper');
+}
+
+function filteredRoster() {
+  const q = query.trim().toLowerCase();
+  let list = roster.slice();
+  if (activeFilter === 'favorites') {
+    list = list.filter((c) => isFav(c.id));
+  } else if (activeFilter === 'multi') {
+    list = list.filter((c) => (c.variantCount || 1) > 1);
+  }
+  if (q) {
+    list = list.filter((c) => {
+      const blob = `${c.name} ${c.title || ''} ${(c.variants || []).map((v) => v.label).join(' ')}`.toLowerCase();
+      return blob.includes(q);
+    });
+  }
+  // 收藏置顶排序
+  list.sort((a, b) => {
+    const fa = isFav(a.id) ? 0 : 1;
+    const fb = isFav(b.id) ? 0 : 1;
+    if (fa !== fb) return fa - fb;
+    return a.index - b.index;
+  });
+  return list;
+}
+
+function renderGrid() {
+  const list = filteredRoster();
+  if (activeFilter === 'all' && !query.trim()) {
+    countEl.textContent = `${roster.length} 位角色`;
+  } else {
+    countEl.textContent = `显示 ${list.length} / ${roster.length}`;
+  }
+
+  grid.innerHTML = '';
+  const frag = document.createDocumentFragment();
+
+  for (const ch of list) {
+    const card = document.createElement('div');
+    card.role = 'button';
+    card.tabIndex = 0;
+    card.className = 'card' + (ch.index === index ? ' selected' : '');
+    const subClean = secondaryLabel(ch.name, ch.title, null);
+    card.title = ch.name + (subClean ? ' · ' + subClean : '');
+
+    const fav = document.createElement('button');
+    fav.type = 'button';
+    fav.className = 'card-fav' + (isFav(ch.id) ? ' is-fav' : '');
+    fav.title = isFav(ch.id) ? '取消收藏' : '收藏并置顶';
+    fav.appendChild(starSvg());
+    fav.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.petAPI.toggleFavorite(ch.id);
+    });
+
+    const img = document.createElement('img');
+    img.className = 'card-art';
+    img.alt = ch.name;
+    img.draggable = false;
+    const activeUrl = ch.index === index && ch.variants[variantIndex]
+      ? ch.variants[variantIndex].petUrl
+      : ch.petUrl;
+    img.src = activeUrl;
+
+    const scrim = document.createElement('div');
+    scrim.className = 'card-scrim';
+    const nameEl = document.createElement('div');
+    nameEl.className = 'name';
+    nameEl.textContent = ellipsize(ch.name, 9);
+    const subEl = document.createElement('div');
+    subEl.className = 'sub';
+    subEl.textContent = ellipsize(subClean || '水墨立绘', 12);
+    scrim.append(nameEl, subEl);
+
+    const check = document.createElement('span');
+    check.className = 'card-check';
+    check.textContent = '✓';
+
+    card.append(fav, img, scrim, check);
+
+    if ((ch.variantCount || 1) > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'card-badge';
+      badge.textContent = `${ch.variantCount} 装`;
+      card.appendChild(badge);
+    }
+
+    const selectChar = () => {
+      window.petAPI.select(ch.index);
+      window.petAPI.showPet();
+    };
+    card.addEventListener('click', selectChar);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectChar();
+      }
+    });
+    frag.appendChild(card);
+  }
+
+  const addCard = document.createElement('button');
+  addCard.type = 'button';
+  addCard.className = 'card add-card';
+  addCard.title = '添加自定义角色';
+  const plus = plusSvg();
+  const addLab = document.createElement('strong');
+  addLab.textContent = '添加角色';
+  const addHint = document.createElement('span');
+  addHint.textContent = '导入透明底 PNG';
+  addCard.append(plus, addLab, addHint);
+  addCard.addEventListener('click', () => openAddModal('character'));
+  frag.appendChild(addCard);
+
+  grid.appendChild(frag);
 }
 
 function renderHero() {
@@ -243,209 +310,184 @@ function renderHero() {
     heroName.textContent = '—';
     heroTitle.textContent = '尚未选择角色';
     heroImg.removeAttribute('src');
-    variantBar.hidden = true;
+    variantBar.innerHTML = '';
     variantChip.textContent = '';
-    footerSel.textContent = '未选择';
     if (renameCharBtn) renameCharBtn.hidden = true;
+    if (detailFavBtn) detailFavBtn.classList.remove('is-fav');
     return;
   }
+
   const variants = ch.variants || [];
   const v = variants[variantIndex] || variants[0];
   const url = (v && v.petUrl) || ch.petUrl;
-  const crop = getCrop(ch.id, variantIndex);
+
   heroName.textContent = ch.name;
   heroTitle.textContent = displayTitle(ch, v);
-  makeAvatar(url, 160, crop).then((src) => { heroImg.src = src; });
-  footerSel.textContent = footerText(ch, v);
+  heroImg.src = url;
 
-  if (renameCharBtn) {
-    renameCharBtn.hidden = !ch.custom;
+  if (detailFavBtn) {
+    const f = isFav(ch.id);
+    detailFavBtn.classList.toggle('is-fav', f);
+    detailFavBtn.title = f ? '取消收藏' : '收藏并置顶';
   }
+  if (renameCharBtn) renameCharBtn.hidden = !ch.custom;
 
-  variantBar.hidden = false;
+  variantChip.textContent = variants.length > 1 ? `${variants.length} 套造型` : '单套立绘';
   variantBar.innerHTML = '';
-  const showAllVariants = variants.length > 1 || variants.some((vv) => vv.custom);
-  if (showAllVariants) {
-    variants.forEach((vv, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'variant-btn' + (i === variantIndex ? ' active' : '') + (vv.custom ? ' custom-variant' : '');
-      const label = secondaryLabel(ch.name, ch.title, vv.label) || vv.label || `造型 ${i + 1}`;
-      b.textContent = label;
-      if (vv.custom || ch.custom) {
-        b.title = '单击切换；点 ✎ 改名';
-        const edit = document.createElement('span');
-        edit.className = 'v-edit';
-        edit.textContent = '✎';
-        b.appendChild(edit);
-        b.addEventListener('click', (e) => {
-          // click near right edge → rename
-          const rect = b.getBoundingClientRect();
-          if (e.clientX >= rect.right - 28) {
-            e.stopPropagation();
-            openRenameVariantModal(i, vv.label || label);
-            return;
-          }
-          window.petAPI.setVariant(i);
-          window.petAPI.showPet();
-        });
-        b.addEventListener('dblclick', (e) => {
-          e.preventDefault();
+
+  variants.forEach((vv, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'v-thumb' + (i === variantIndex ? ' active' : '');
+    const thumb = document.createElement('img');
+    thumb.src = vv.petUrl;
+    thumb.alt = '';
+    thumb.draggable = false;
+    const lab = document.createElement('span');
+    lab.className = 'v-label';
+    lab.textContent = secondaryLabel(ch.name, ch.title, vv.label) || vv.label || `造型 ${i + 1}`;
+    b.append(thumb, lab);
+
+    if (vv.custom || ch.custom) {
+      b.title = '单击切换造型；点 ✎ 改名';
+      const ed = document.createElement('span');
+      ed.className = 'v-edit';
+      ed.textContent = '✎';
+      b.appendChild(ed);
+      b.addEventListener('click', (e) => {
+        if (e.target === ed) {
           e.stopPropagation();
-          openRenameVariantModal(i, vv.label || label);
-        });
-      } else {
-        b.addEventListener('click', () => {
-          window.petAPI.setVariant(i);
-          window.petAPI.showPet();
-        });
-      }
-      variantBar.appendChild(b);
-    });
-  }
+          openRenameVariantModal(i, vv.label || lab.textContent);
+          return;
+        }
+        window.petAPI.setVariant(i);
+        window.petAPI.showPet();
+      });
+    } else {
+      b.addEventListener('click', () => {
+        window.petAPI.setVariant(i);
+        window.petAPI.showPet();
+      });
+    }
+    variantBar.appendChild(b);
+  });
+
   const addV = document.createElement('button');
   addV.type = 'button';
-  addV.className = 'variant-btn add-variant';
+  addV.className = 'v-thumb add-v';
   addV.textContent = '＋ 添加造型';
-  addV.title = '为当前角色添加一套衣服/造型';
-  addV.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openAddModal('variant');
-  });
+  addV.addEventListener('click', () => openAddModal('variant'));
   variantBar.appendChild(addV);
-  variantChip.textContent = variants.length > 1 ? `${variants.length} 套造型` : '单套立绘';
 }
 
-function filteredRoster() {
-  const q = query.trim().toLowerCase();
-  if (!q) return roster;
-  return roster.filter((c) => {
-    const blob = `${c.name} ${c.title || ''} ${(c.variants || []).map((v) => v.label).join(' ')}`.toLowerCase();
-    return blob.includes(q);
+function hotkeyPrettyParts(accel) {
+  const raw = accel || 'Alt+Super+P';
+  return raw
+    .replace(/CommandOrControl/g, 'Ctrl')
+    .replace(/Super/g, 'Win')
+    .split('+');
+}
+
+function renderHotkey() {
+  const parts = hotkeyPrettyParts(currentHotkey);
+  hotkeyKeys.innerHTML = '';
+  parts.forEach((p, idx) => {
+    if (idx > 0) hotkeyKeys.appendChild(document.createTextNode('+'));
+    const k = document.createElement('kbd');
+    k.textContent = p;
+    hotkeyKeys.appendChild(k);
   });
-}
-
-async function renderGrid() {
-  const list = filteredRoster();
-  countEl.textContent = query.trim()
-    ? `显示 ${list.length} / ${roster.length}`
-    : `${roster.length} 位角色`;
-  grid.innerHTML = '';
-  const frag = document.createDocumentFragment();
-  for (const ch of list) {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'card' + (ch.index === index ? ' selected' : '');
-    const subClean = secondaryLabel(ch.name, ch.title, null);
-    card.title = ch.name + (subClean ? ' · ' + subClean : '');
-
-    const check = document.createElement('span');
-    check.className = 'check';
-    check.textContent = '✓';
-
-    const ring = document.createElement('div');
-    ring.className = 'avatar-ring';
-    const av = document.createElement('img');
-    av.className = 'avatar';
-    av.alt = ch.name;
-    av.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    const crop = getCrop(ch.id, ch.index === index ? variantIndex : 0);
-    makeAvatar(ch.petUrl, 96, crop).then((url) => { av.src = url; });
-    ring.appendChild(av);
-
-    const name = document.createElement('div');
-    name.className = 'name';
-    name.textContent = ellipsize(ch.name, 8);
-
-    const sub = document.createElement('div');
-    sub.className = 'sub';
-    sub.textContent = ellipsize(subClean || '水墨立绘', 14);
-
-    card.append(check, ring, name, sub);
-    if ((ch.variantCount || 1) > 1) {
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = `${ch.variantCount} 套`;
-      card.appendChild(tag);
-    }
-    if (ch.custom) {
-      const ren = document.createElement('button');
-      ren.type = 'button';
-      ren.className = 'rename-chip';
-      ren.textContent = '改名';
-      ren.title = '修改自定义角色名称';
-      ren.addEventListener('click', (e) => {
-        e.stopPropagation();
-        window.petAPI.select(ch.index);
-        openRenameCharacterModal(ch);
-      });
-      card.appendChild(ren);
-    }
-
-    card.addEventListener('click', () => {
-      window.petAPI.select(ch.index);
-      window.petAPI.showPet();
-    });
-    frag.appendChild(card);
-  }
-
-  // Always reserve a visible entry to add characters
-  const addCard = document.createElement('button');
-  addCard.type = 'button';
-  addCard.className = 'card add-card';
-  addCard.title = '添加自定义角色';
-  const plus = document.createElement('div');
-  plus.className = 'add-plus';
-  plus.textContent = '＋';
-  const addLab = document.createElement('div');
-  addLab.className = 'add-label';
-  addLab.textContent = '添加角色';
-  const addHint = document.createElement('div');
-  addHint.className = 'add-hint';
-  addHint.textContent = '导入 PNG 立绘';
-  addCard.append(plus, addLab, addHint);
-  addCard.addEventListener('click', () => openAddModal('character'));
-  frag.appendChild(addCard);
-
-  grid.appendChild(frag);
 }
 
 function renderControls(state) {
-  toggleBtn.textContent = petVisible ? '隐藏桌宠' : '显示桌宠';
+  if (toggleBtnText) toggleBtnText.textContent = petVisible ? '隐藏桌宠' : '显示桌宠';
   sizeRange.value = String(state.displayHeight || 420);
-  sizeVal.textContent = String(state.displayHeight || 420);
+  sizeVal.textContent = `${state.displayHeight || 420} px`;
   topCheck.checked = state.alwaysOnTop !== false;
   throughCheck.checked = !!state.clickThrough;
-  const pretty = hotkeyPretty(state.hotkey);
-  const parts = pretty.split('+');
-  hotkeyLabel.textContent = parts[0] || 'Win';
-  const kbds = document.querySelectorAll('.hotkey-hint kbd');
-  if (kbds.length >= 3) {
-    kbds[0].textContent = parts[0] || 'Win';
-    kbds[1].textContent = parts[1] || 'Alt';
-    kbds[2].textContent = parts[2] || 'P';
-  }
+  currentHotkey = state.hotkey || 'Alt+Super+P';
+  renderHotkey();
+  applyThemeUI();
 }
 
-function applyAppearCollapsed(collapsed) {
-  appearance.classList.toggle('collapsed', !!collapsed);
-  appearToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  appearHint.textContent = collapsed ? '点击展开' : '点击收起';
-  appearChevron.textContent = collapsed ? '▸' : '▾';
-}
+function renderAgentsTab() {
+  agentsGrid.innerHTML = '';
+  const list = agents && agents.length ? agents : [
+    { id: 'codex', name: 'Codex', short: 'Codex', subtitle: 'OpenAI Codex', defaultDesc: 'codex:// 协议 · Store 应用回退', target: '' },
+    { id: 'antg', name: 'Antigravity', short: 'ANTG', subtitle: 'ANTG IDE', defaultDesc: 'Antigravity.exe', target: '' },
+    { id: 'dsh', name: 'DSH', short: 'DSH', subtitle: 'DeepSeek Harness', defaultDesc: 'http://127.0.0.1:3080 · dsh web', target: '' },
+    { id: 'bot', name: 'Grok Bot', short: 'BOT', subtitle: 'Desktop Bot', defaultDesc: 'grokbot:// 协议 · Grok Bot.exe', target: '' },
+  ];
 
-function loadAppearCollapsed() {
-  try {
-    return localStorage.getItem(APPEAR_KEY) === '1';
-  } catch (_) {
-    return false;
-  }
-}
+  list.forEach((ag) => {
+    const card = document.createElement('div');
+    card.className = 'agent-card';
 
-function saveAppearCollapsed(v) {
-  try {
-    localStorage.setItem(APPEAR_KEY, v ? '1' : '0');
-  } catch (_) {}
+    const top = document.createElement('div');
+    top.className = 'agent-card-top';
+    const ico = document.createElement('span');
+    ico.className = 'agent-card-ico';
+    ico.appendChild(agentSvg(ag.id));
+    const title = document.createElement('div');
+    title.className = 'agent-card-title';
+    const strong = document.createElement('strong');
+    strong.textContent = ag.name;
+    const small = document.createElement('small');
+    small.textContent = `${ag.short} · ${ag.subtitle}`;
+    title.append(strong, small);
+
+    const launchBtn = document.createElement('button');
+    launchBtn.type = 'button';
+    launchBtn.className = 'btn primary compact';
+    launchBtn.textContent = '启动';
+    top.append(ico, title, launchBtn);
+
+    const desc = document.createElement('p');
+    desc.className = 'agent-default-desc';
+    desc.textContent = `默认方式：${ag.defaultDesc}`;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'agent-target-input';
+    input.value = ag.target || '';
+    input.placeholder = '留空自动探测，或填写自定义 .exe / .lnk / 协议路径';
+
+    const actions = document.createElement('div');
+    actions.className = 'agent-card-actions';
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn compact';
+    saveBtn.textContent = '保存路径';
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn ghost compact';
+    resetBtn.textContent = '恢复自动';
+    actions.append(saveBtn, resetBtn);
+
+    const msg = document.createElement('p');
+    msg.className = 'agent-card-msg';
+
+    launchBtn.addEventListener('click', async () => {
+      msg.textContent = '正在启动…';
+      const res = await window.petAPI.openAgent(ag.id);
+      if (res && res.ok) msg.textContent = `已唤起（${res.via || 'ok'}）`;
+      else msg.textContent = (res && res.error) || '启动失败，请检查路径';
+    });
+
+    saveBtn.addEventListener('click', async () => {
+      const res = await window.petAPI.saveAgentConfig({ id: ag.id, target: input.value.trim() });
+      msg.textContent = res && res.ok ? '已保存设置' : ((res && res.error) || '保存失败');
+    });
+
+    resetBtn.addEventListener('click', async () => {
+      input.value = '';
+      const res = await window.petAPI.saveAgentConfig({ id: ag.id, target: '' });
+      msg.textContent = res && res.ok ? '已恢复默认自动探测' : '重置失败';
+    });
+
+    card.append(top, desc, input, actions, msg);
+    agentsGrid.appendChild(card);
+  });
 }
 
 function onState(data) {
@@ -453,211 +495,84 @@ function onState(data) {
   index = data.index || 0;
   variantIndex = data.variantIndex || 0;
   petVisible = !!data.petVisible;
-  if (data.avatarCrops && typeof data.avatarCrops === 'object') {
-    avatarCrops = data.avatarCrops;
-  }
+  theme = data.theme === 'paper' ? 'paper' : 'ink';
+  favorites = Array.isArray(data.favorites) ? data.favorites : [];
+  agents = Array.isArray(data.agents) ? data.agents : [];
   renderHero();
   renderControls(data);
   renderGrid();
+  renderAgentsTab();
 }
 
-/* ---------- crop editor (same math as makeAvatar) ---------- */
-
-function softClampFocal(ox, oy) {
-  // Allow well past edges so cutouts can sit anywhere in the circle
-  return {
-    ox: clamp(ox, -1.2, 2.2),
-    oy: clamp(oy, -1.2, 2.2),
-  };
+/* ---------- Hotkey Recorder ---------- */
+function keyEventToAccelerator(e) {
+  const mods = [];
+  if (e.ctrlKey) mods.push('CommandOrControl');
+  if (e.altKey) mods.push('Alt');
+  if (e.shiftKey) mods.push('Shift');
+  if (e.metaKey) mods.push('Super');
+  const ignore = ['Control', 'Alt', 'Shift', 'Meta', 'OS', 'Process', 'Unidentified'];
+  if (ignore.includes(e.key)) return null;
+  if (!mods.length) return null;
+  let mainKey = e.key;
+  if (/^[a-z]$/i.test(mainKey)) mainKey = mainKey.toUpperCase();
+  else if (mainKey === ' ') mainKey = 'Space';
+  else if (mainKey.startsWith('Arrow')) mainKey = mainKey.slice(5);
+  return [...mods, mainKey].join('+');
 }
 
-async function computeAutoDraft(url) {
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
-    const probe = document.createElement('canvas');
-    probe.width = w;
-    probe.height = h;
-    const ctx = probe.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0);
-    const data = ctx.getImageData(0, 0, w, h).data;
-    const step = Math.max(1, Math.floor(Math.min(w, h) / 400));
-    return autoCropParams(w, h, data, step, 16);
-  } catch (_) {
-    return { ox: 0.5, oy: 0.22, scale: 1.15 };
+function stopHotkeyRecording(msg) {
+  recordingHotkey = false;
+  hotkeyRecordBtn.textContent = '修改热键';
+  if (msg) hotkeyStatus.textContent = msg;
+}
+
+hotkeyRecordBtn.addEventListener('click', () => {
+  if (recordingHotkey) {
+    stopHotkeyRecording('已取消修改热键');
+    return;
   }
-}
+  recordingHotkey = true;
+  hotkeyRecordBtn.textContent = '请按下新组合键…';
+  hotkeyStatus.textContent = '正在监听按键：请同时按下修饰键（Ctrl/Alt/Shift/Win）+ 字母或数字，按 Esc 取消';
+});
 
-async function openCropEditor() {
-  const ch = currentChar();
-  if (!ch) return;
-  const variants = ch.variants || [];
-  const v = variants[variantIndex] || variants[0];
-  const url = (v && v.petUrl) || ch.petUrl;
-  if (!url) return;
-
-  const existing = getCrop(ch.id, variantIndex);
-  const draft = existing
-    ? { ox: existing.ox, oy: existing.oy, scale: existing.scale }
-    : await computeAutoDraft(url);
-
-  cropSession = {
-    charId: ch.id,
-    variantIndex,
-    url,
-    draft,
-    dragging: false,
-    lastX: 0,
-    lastY: 0,
-    naturalW: 0,
-    naturalH: 0,
-  };
-
-  const sub = secondaryLabel(ch.name, ch.title, v && v.label);
-  cropSub.textContent = sub
-    ? `${ch.name} · ${sub} — 拖动取景，滚轮缩放`
-    : `${ch.name} — 拖动取景，滚轮缩放`;
-  cropZoom.value = String(Math.round((draft.scale || 1) * 100));
-  cropZoomVal.textContent = `${(draft.scale || 1).toFixed(2)}×`;
-  cropModal.hidden = false;
-
-  cropImg.onload = () => {
-    cropSession.naturalW = cropImg.naturalWidth;
-    cropSession.naturalH = cropImg.naturalHeight;
-    layoutCropImage();
-  };
-  if (cropImg.src === url && cropImg.complete && cropImg.naturalWidth) {
-    cropSession.naturalW = cropImg.naturalWidth;
-    cropSession.naturalH = cropImg.naturalHeight;
-    layoutCropImage();
+hotkeyResetBtn.addEventListener('click', async () => {
+  stopHotkeyRecording();
+  const res = await window.petAPI.setHotkey('Alt+Super+P');
+  if (res && res.ok) {
+    currentHotkey = res.hotkey;
+    renderHotkey();
+    hotkeyStatus.textContent = '已恢复默认热键 Alt+Win+P';
   } else {
-    cropImg.src = url;
+    hotkeyStatus.textContent = (res && res.error) || '默认热键被占用';
   }
-}
-
-function layoutCropImage() {
-  if (!cropSession || !cropSession.naturalW) return;
-  const vp = cropViewport.clientWidth;
-  const { naturalW: w, naturalH: h, draft } = cropSession;
-  const lay = layoutInCircle(w, h, draft, vp);
-  // Soft-limit only; do NOT force cover-fill. Free pan for cutouts.
-  const soft = softClampFocal(lay.ox, lay.oy);
-  draft.ox = soft.ox;
-  draft.oy = soft.oy;
-  draft.scale = lay.scale;
-  const again = layoutInCircle(w, h, draft, vp);
-
-  cropImg.style.width = `${again.dispW}px`;
-  cropImg.style.height = `${again.dispH}px`;
-  cropImg.style.transform = `translate(${again.left}px, ${again.top}px)`;
-  cropImg.style.left = '0';
-  cropImg.style.top = '0';
-}
-
-function closeCropEditor() {
-  cropModal.hidden = true;
-  cropSession = null;
-  cropViewport.classList.remove('dragging');
-}
-
-function saveCropEditor() {
-  if (!cropSession) return;
-  const { charId, variantIndex: vIdx, draft, url } = cropSession;
-  const key = cropKey(charId, vIdx);
-  avatarCrops = {
-    ...avatarCrops,
-    [key]: {
-      ox: Number(draft.ox.toFixed(4)),
-      oy: Number(draft.oy.toFixed(4)),
-      scale: Number(clamp(draft.scale, SCALE_MIN, SCALE_MAX).toFixed(3)),
-    },
-  };
-  invalidateAvatarCacheFor(url);
-  window.petAPI.setAvatarCrop(charId, vIdx, avatarCrops[key]);
-  closeCropEditor();
-  renderHero();
-  renderGrid();
-}
-
-async function resetCropEditor() {
-  if (!cropSession) return;
-  const { charId, variantIndex: vIdx, url } = cropSession;
-  const key = cropKey(charId, vIdx);
-  const next = { ...avatarCrops };
-  delete next[key];
-  avatarCrops = next;
-  invalidateAvatarCacheFor(url);
-  window.petAPI.clearAvatarCrop(charId, vIdx);
-  cropSession.draft = await computeAutoDraft(url);
-  cropZoom.value = String(Math.round(cropSession.draft.scale * 100));
-  cropZoomVal.textContent = `${cropSession.draft.scale.toFixed(2)}×`;
-  layoutCropImage();
-  renderHero();
-  renderGrid();
-}
-
-cropViewport.addEventListener('pointerdown', (e) => {
-  if (!cropSession) return;
-  cropSession.dragging = true;
-  cropSession.lastX = e.clientX;
-  cropSession.lastY = e.clientY;
-  cropViewport.classList.add('dragging');
-  cropViewport.setPointerCapture(e.pointerId);
-});
-cropViewport.addEventListener('pointermove', (e) => {
-  if (!cropSession || !cropSession.dragging) return;
-  const dx = e.clientX - cropSession.lastX;
-  const dy = e.clientY - cropSession.lastY;
-  cropSession.lastX = e.clientX;
-  cropSession.lastY = e.clientY;
-  const vp = cropViewport.clientWidth;
-  const { naturalW: w, naturalH: h, draft } = cropSession;
-  const lay = layoutInCircle(w, h, draft, vp);
-  draft.ox -= dx / lay.dispW;
-  draft.oy -= dy / lay.dispH;
-  layoutCropImage();
-});
-function endDrag(e) {
-  if (!cropSession) return;
-  cropSession.dragging = false;
-  cropViewport.classList.remove('dragging');
-  try { cropViewport.releasePointerCapture(e.pointerId); } catch (_) {}
-}
-cropViewport.addEventListener('pointerup', endDrag);
-cropViewport.addEventListener('pointercancel', endDrag);
-cropViewport.addEventListener('wheel', (e) => {
-  if (!cropSession) return;
-  e.preventDefault();
-  const delta = e.deltaY > 0 ? -0.08 : 0.08;
-  cropSession.draft.scale = clamp((cropSession.draft.scale || 1) + delta, SCALE_MIN, SCALE_MAX);
-  cropZoom.value = String(Math.round(cropSession.draft.scale * 100));
-  cropZoomVal.textContent = `${cropSession.draft.scale.toFixed(2)}×`;
-  layoutCropImage();
-}, { passive: false });
-
-cropZoom.addEventListener('input', () => {
-  if (!cropSession) return;
-  cropSession.draft.scale = clamp(Number(cropZoom.value) / 100, SCALE_MIN, SCALE_MAX);
-  cropZoomVal.textContent = `${cropSession.draft.scale.toFixed(2)}×`;
-  layoutCropImage();
 });
 
-cropEditBtn.addEventListener('click', () => { openCropEditor(); });
-heroArtBtn.addEventListener('click', () => { openCropEditor(); });
-cropCloseBtn.addEventListener('click', closeCropEditor);
-cropCancelBtn.addEventListener('click', closeCropEditor);
-cropSaveBtn.addEventListener('click', saveCropEditor);
-cropResetBtn.addEventListener('click', () => { resetCropEditor(); });
-cropModal.addEventListener('click', (e) => {
-  if (e.target === cropModal) closeCropEditor();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && cropSession) closeCropEditor();
+document.addEventListener('keydown', async (e) => {
+  if (recordingHotkey) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      stopHotkeyRecording('已取消修改');
+      return;
+    }
+    const accel = keyEventToAccelerator(e);
+    if (!accel) return;
+    const res = await window.petAPI.setHotkey(accel);
+    if (res && res.ok) {
+      currentHotkey = res.hotkey;
+      renderHotkey();
+      stopHotkeyRecording('热键已生效');
+    } else {
+      stopHotkeyRecording((res && res.error) || '热键注册失败');
+    }
+    return;
+  }
+  if (e.key === 'Escape' && addSession) closeAddModal();
 });
 
+/* ---------- Add / Rename Modal ---------- */
 function resetAddModal() {
   addSession = null;
   addNameInput.value = '';
@@ -680,9 +595,7 @@ function openAddModal(mode) {
   addConfirmBtn.textContent = '添加';
   if (mode === 'variant') {
     const ch = currentChar();
-    if (!ch) {
-      addError.textContent = '请先选择一个角色';
-    }
+    if (!ch) addError.textContent = '请先选择一个角色';
     addTitle.textContent = '添加造型 / 衣服';
     addSub.textContent = ch
       ? `为「${ch.name}」追加一套造型，PNG 会保存到本机自定义库`
@@ -694,7 +607,7 @@ function openAddModal(mode) {
     addLabelInput.value = '';
   } else {
     addTitle.textContent = '添加角色';
-    addSub.textContent = '选择一张透明底 PNG 立绘，将保存到本机自定义库并出现在角色列表';
+    addSub.textContent = '选择一张透明底 PNG 立绘，将保存到本机自定义库并出现在画廊';
     addNameLabel.textContent = '角色名称';
     addNameInput.readOnly = false;
     addNameInput.placeholder = '例如：李清虹';
@@ -768,7 +681,6 @@ async function pickAddImage() {
     }
   } catch (err) {
     addError.textContent = '选择图片失败';
-    console.warn(err);
   }
 }
 
@@ -779,14 +691,9 @@ async function confirmAdd() {
   try {
     if (addSession.mode === 'rename-character') {
       const ch = currentChar();
-      if (!ch || !ch.custom) {
-        addError.textContent = '仅自定义角色可改名';
-        addConfirmBtn.disabled = false;
-        return;
-      }
       const name = (addNameInput.value || '').trim();
-      if (!name) {
-        addError.textContent = '请填写角色名称';
+      if (!ch || !ch.custom || !name) {
+        addError.textContent = !name ? '请填写角色名称' : '仅自定义角色可改名';
         addConfirmBtn.disabled = false;
         return;
       }
@@ -801,14 +708,9 @@ async function confirmAdd() {
     }
     if (addSession.mode === 'rename-variant') {
       const ch = currentChar();
-      if (!ch) {
-        addError.textContent = '请先选择角色';
-        addConfirmBtn.disabled = false;
-        return;
-      }
       const label = (addLabelInput.value || '').trim();
-      if (!label) {
-        addError.textContent = '请填写造型名称';
+      if (!ch || !label) {
+        addError.textContent = !label ? '请填写造型名称' : '请先选择角色';
         addConfirmBtn.disabled = false;
         return;
       }
@@ -848,14 +750,9 @@ async function confirmAdd() {
       }
     } else {
       const ch = currentChar();
-      if (!ch) {
-        addError.textContent = '请先选择角色';
-        addConfirmBtn.disabled = false;
-        return;
-      }
       const label = (addLabelInput.value || '').trim();
-      if (!label) {
-        addError.textContent = '请填写造型名称';
+      if (!ch || !label) {
+        addError.textContent = !label ? '请填写造型名称' : '请先选择角色';
         addConfirmBtn.disabled = false;
         return;
       }
@@ -873,53 +770,69 @@ async function confirmAdd() {
   }
 }
 
-addCharBtn.addEventListener('click', () => openAddModal('character'));
-if (renameCharBtn) {
-  renameCharBtn.addEventListener('click', () => openRenameCharacterModal());
+/* ---------- Events ---------- */
+navItems.forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+filterPills.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    activeFilter = btn.dataset.filter;
+    filterPills.forEach((b) => b.classList.toggle('is-active', b === btn));
+    renderGrid();
+  });
+});
+
+searchEl.addEventListener('input', () => {
+  query = searchEl.value || '';
+  renderGrid();
+});
+
+if (detailFavBtn) {
+  detailFavBtn.addEventListener('click', () => {
+    const ch = currentChar();
+    if (ch) window.petAPI.toggleFavorite(ch.id);
+  });
 }
-addCloseBtn.addEventListener('click', closeAddModal);
-addCancelBtn.addEventListener('click', closeAddModal);
-addPickBtn.addEventListener('click', () => { pickAddImage(); });
-addConfirmBtn.addEventListener('click', () => { confirmAdd(); });
-addModal.addEventListener('click', (e) => {
-  if (e.target === addModal) closeAddModal();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && addSession) closeAddModal();
+
+if (detailShowBtn) {
+  detailShowBtn.addEventListener('click', () => {
+    window.petAPI.showPet();
+  });
+}
+
+detailAgentBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    window.petAPI.openAgent(btn.dataset.agent);
+  });
 });
 
-openGrokBtn.addEventListener('click', () => {
-  if (window.petAPI && typeof window.petAPI.openGrok === 'function') {
-    window.petAPI.openGrok();
-  }
+themeToggleBtn.addEventListener('click', () => {
+  window.petAPI.setTheme(theme === 'paper' ? 'ink' : 'paper');
 });
-
-appearToggle.addEventListener('click', () => {
-  const next = !appearance.classList.contains('collapsed');
-  applyAppearCollapsed(next);
-  saveAppearCollapsed(next);
-});
-applyAppearCollapsed(loadAppearCollapsed());
+themeOptInk.addEventListener('click', () => window.petAPI.setTheme('ink'));
+themeOptPaper.addEventListener('click', () => window.petAPI.setTheme('paper'));
 
 let sizeTimer = null;
 sizeRange.addEventListener('input', () => {
-  sizeVal.textContent = sizeRange.value;
+  sizeVal.textContent = `${sizeRange.value} px`;
   clearTimeout(sizeTimer);
   sizeTimer = setTimeout(() => {
     window.petAPI.setHeight(Number(sizeRange.value));
   }, 80);
 });
 
-topCheck.addEventListener('change', () => {
-  window.petAPI.setAlwaysOnTop(topCheck.checked);
-});
-throughCheck.addEventListener('change', () => {
-  window.petAPI.setClickThrough(throughCheck.checked);
-});
+topCheck.addEventListener('change', () => window.petAPI.setAlwaysOnTop(topCheck.checked));
+throughCheck.addEventListener('change', () => window.petAPI.setClickThrough(throughCheck.checked));
 
-searchEl.addEventListener('input', () => {
-  query = searchEl.value || '';
-  renderGrid();
+addCharBtn.addEventListener('click', () => openAddModal('character'));
+if (renameCharBtn) renameCharBtn.addEventListener('click', () => openRenameCharacterModal());
+addCloseBtn.addEventListener('click', closeAddModal);
+addCancelBtn.addEventListener('click', closeAddModal);
+addPickBtn.addEventListener('click', pickAddImage);
+addConfirmBtn.addEventListener('click', confirmAdd);
+addModal.addEventListener('click', (e) => {
+  if (e.target === addModal) closeAddModal();
 });
 
 toggleBtn.addEventListener('click', () => window.petAPI.togglePet());

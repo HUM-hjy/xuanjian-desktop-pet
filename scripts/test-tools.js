@@ -6,6 +6,7 @@ const tools = require('../src/tools-logic');
 const displays = require('../src/displays');
 const hardware = require('../src/hardware');
 const fmt = require('../src/format-stats');
+const agents = require('../src/agents');
 
 const tests = [];
 function check(name, fn) {
@@ -367,6 +368,64 @@ check('external warning is once', () => {
   assert.strictEqual(first.state.externalWarningShown, true);
   const second = tools.markExternalWarning(first.state);
   assert.strictEqual(second.line, null);
+});
+
+check('agents defaults, config merge, custom target, and DSH probe', async () => {
+  const defs = agents.defaultAgents();
+  assert.deepStrictEqual(defs.map((a) => a.id), ['codex', 'antg', 'dsh', 'bot']);
+
+  const merged = agents.mergeAgentConfigs({
+    codex: { target: '  C:\\Tools\\codex.exe  ' },
+    unknown: { target: 'foo' },
+  });
+  assert.strictEqual(merged.find((a) => a.id === 'codex').target, 'C:\\Tools\\codex.exe');
+  assert.strictEqual(merged.find((a) => a.id === 'dsh').target, '');
+
+  const normalized = agents.normalizeSavedAgentConfigs({
+    codex: { target: '  codex://open  ' },
+    dsh: { target: '   ' },
+  });
+  assert.deepStrictEqual(normalized, { codex: { target: 'codex://open' } });
+
+  const opened = [];
+  const resCustomProto = await agents.launchAgent('codex', { target: 'https://example.com' }, {
+    openExternal: async (u) => { opened.push(u); },
+  });
+  assert.strictEqual(resCustomProto.ok, true);
+  assert.strictEqual(resCustomProto.via, 'custom-protocol');
+  assert.deepStrictEqual(opened, ['https://example.com']);
+
+  const spawned = [];
+  const resCustomExe = await agents.launchAgent('antg', { target: 'C:\\Fake\\Antigravity.exe' }, {
+    existsSync: (p) => p === 'C:\\Fake\\Antigravity.exe',
+    spawn: (cmd, args) => { spawned.push([cmd, args]); },
+  });
+  assert.strictEqual(resCustomExe.ok, true);
+  assert.strictEqual(resCustomExe.via, 'custom-exe');
+  assert.strictEqual(spawned[0][0], 'C:\\Fake\\Antigravity.exe');
+
+  const dshOpened = [];
+  const resDshRunning = await agents.launchAgent('dsh', {}, {
+    probePort: async () => true,
+    openExternal: async (u) => { dshOpened.push(u); },
+  });
+  assert.strictEqual(resDshRunning.ok, true);
+  assert.strictEqual(resDshRunning.via, 'running-web');
+  assert.deepStrictEqual(dshOpened, ['http://127.0.0.1:3080']);
+
+  const dshSpawned = [];
+  const scheduled = [];
+  const resDshCold = await agents.launchAgent('dsh', {}, {
+    env: { APPDATA: 'C:\\Users\\Test\\AppData\\Roaming', USERPROFILE: 'C:\\Users\\Test' },
+    probePort: async () => false,
+    existsSync: (p) => p.endsWith('dsh.cmd') || p.endsWith('\\DSH'),
+    spawn: (cmd, args, opts) => { dshSpawned.push([cmd, args, opts]); },
+    scheduleOpenUrl: (u, ms) => { scheduled.push([u, ms]); },
+  });
+  assert.strictEqual(resDshCold.ok, true);
+  assert.strictEqual(resDshCold.via, 'started-dsh-web');
+  assert.strictEqual(dshSpawned.length, 1);
+  assert.strictEqual(scheduled[0][0], 'http://127.0.0.1:3080');
 });
 
 async function main() {

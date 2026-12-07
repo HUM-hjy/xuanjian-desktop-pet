@@ -17,7 +17,13 @@ contextBridge.exposeInMainWorld('petAPI', {
   contextMenu: () => ipcRenderer.send('pet:context-menu'),
   hidePetSelf: () => ipcRenderer.send('pet:hide'),
   nextVariant: () => ipcRenderer.send('pet:next-variant'),
-  resized: (width, height) => ipcRenderer.send('pet:resized', { width, height }),
+  resized: (width, height, dx = 0) => ipcRenderer.send('pet:resized', { width, height, dx }),
+  getAnchorSide: () => ipcRenderer.invoke('pet:get-anchor-side'),
+  onOpenPanel: (cb) => {
+    const handler = (_e, panel) => cb(panel);
+    ipcRenderer.on('pet:open-panel', handler);
+    return () => ipcRenderer.removeListener('pet:open-panel', handler);
+  },
   drag: (dx, dy) => ipcRenderer.send('pet:drag', { dx, dy }),
   getPetPosition: () => ipcRenderer.invoke('pet:get-position'),
   movePet: (x, y) => ipcRenderer.send('pet:move', { x, y }),
@@ -31,6 +37,9 @@ contextBridge.exposeInMainWorld('petAPI', {
   setHeight: (h) => ipcRenderer.send('manager:set-height', h),
   setAlwaysOnTop: (v) => ipcRenderer.send('manager:set-always-on-top', v),
   setClickThrough: (v) => ipcRenderer.send('manager:set-click-through', v),
+  setTheme: (theme) => ipcRenderer.send('manager:set-theme', theme),
+  toggleFavorite: (charId) => ipcRenderer.send('manager:toggle-favorite', charId),
+  setHotkey: (accel) => ipcRenderer.invoke('manager:set-hotkey', accel),
   minimizeManager: () => ipcRenderer.send('manager:minimize'),
   setIgnoreMouse: (ignore, meta) => ipcRenderer.send('pet:set-ignore', !!ignore, meta || null),
   getTools: () => ipcRenderer.invoke('tools:get'),
@@ -53,7 +62,9 @@ contextBridge.exposeInMainWorld('petAPI', {
   quit: () => ipcRenderer.send('manager:quit'),
   setAvatarCrop: (charId, variantIndex, crop) => ipcRenderer.send('manager:set-avatar-crop', charId, variantIndex, crop),
   clearAvatarCrop: (charId, variantIndex) => ipcRenderer.send('manager:clear-avatar-crop', charId, variantIndex),
-  openGrok: () => ipcRenderer.send('app:open-grok'),
+  openAgent: (id) => ipcRenderer.invoke('app:open-agent', id),
+  saveAgentConfig: (payload) => ipcRenderer.invoke('manager:save-agent-config', payload),
+  openGrok: () => ipcRenderer.invoke('app:open-agent', 'bot'),
   pickImage: () => ipcRenderer.invoke('manager:pick-image'),
   addCharacter: (payload) => ipcRenderer.invoke('manager:add-character', payload),
   addVariant: (payload) => ipcRenderer.invoke('manager:add-variant', payload),

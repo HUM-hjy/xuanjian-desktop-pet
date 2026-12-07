@@ -6,7 +6,6 @@ const dock = document.getElementById('dock');
 const dockToggle = document.getElementById('dockToggle');
 const dockVariant = document.getElementById('dockVariant');
 const dockManage = document.getElementById('dockManage');
-const dockGrok = document.getElementById('dockGrok');
 
 let roster = [];
 let index = 0;
@@ -22,11 +21,14 @@ let lastFitKey = '';
 let lastHot = null;
 let overPet = false;
 let clickThroughMode = false;
-const DOCK_H = 42;
+let lockedSide = null; // 'left' | 'right' | null
+let prevStackLeft = 0;
+let lastUrl = '';
+const DOCK_H = 44;
 
-function sealVisible() {
-  const sealWrap = document.getElementById('sealWrap');
-  return !!(sealWrap && !sealWrap.hidden);
+function panelVisible() {
+  const panel = document.getElementById('panel');
+  return !!(panel && !panel.hidden);
 }
 
 function stopBreath() {
@@ -39,6 +41,12 @@ function stopBreath() {
   if (petStack) petStack.style.transform = 'translate3d(0, 0, 0)';
 }
 
+function setLockedSide(side) {
+  lockedSide = side === 'left' ? 'left' : side === 'right' ? 'right' : null;
+}
+
+window.setPetPanelSide = setLockedSide;
+
 function requestPetFit() {
   if (dragOrigin) return;
   const petW = Math.max(0, Math.round(img.offsetWidth || 0));
@@ -47,58 +55,84 @@ function requestPetFit() {
   document.documentElement.style.setProperty('--pet-h', petH + 'px');
   document.documentElement.style.setProperty('--pet-w', petW + 'px');
 
-  const slip = document.getElementById('slip');
-  const imgRight = Math.round(img.offsetLeft + petW);
-  const imgTop = Math.round(img.offsetTop);
-  let w = Math.max(petW, Math.ceil(petStack.offsetWidth));
-  let h = Math.ceil(petStack.offsetHeight);
-  if (dock.hidden) h += DOCK_H;
+  const panel = document.getElementById('panel');
+  const stackW = Math.max(petW, Math.ceil(petStack.offsetWidth));
+  const stackH = Math.ceil(petStack.offsetHeight) + (dock.hidden ? DOCK_H : 0);
 
-  if (slip && !slip.hidden) {
-    const sw = Math.ceil(slip.offsetWidth);
-    const sh = Math.ceil(slip.offsetHeight);
+  let nextStackLeft = 0;
+  let w = stackW;
+  let h = stackH;
+
+  if (panel && !panel.hidden) {
+    const pw = Math.ceil(panel.offsetWidth);
+    const ph = Math.ceil(panel.offsetHeight);
     const gap = 10;
-    let topWithin;
-    if (slip.classList.contains('is-expanded')) topWithin = Math.max(0, petH - sh);
-    else topWithin = Math.max(0, Math.round(petH * 0.62));
-    const left = imgRight + gap;
-    const top = imgTop + topWithin;
-    slip.style.left = left + 'px';
-    slip.style.top = top + 'px';
-    w = Math.max(w, left + sw);
-    h = Math.max(h, top + sh);
+    const side = lockedSide || 'right';
+    const panelTop = Math.max(0, petH - ph);
+
+    if (side === 'left') {
+      nextStackLeft = pw + gap;
+      panel.style.left = '0px';
+      w = pw + gap + stackW;
+    } else {
+      nextStackLeft = 0;
+      panel.style.left = (stackW + gap) + 'px';
+      w = stackW + gap + pw;
+    }
+    panel.style.top = panelTop + 'px';
+    h = Math.max(stackH, panelTop + ph);
+  } else {
+    lockedSide = null;
   }
+
+  petStack.style.left = nextStackLeft + 'px';
+  const dx = prevStackLeft - nextStackLeft;
+  prevStackLeft = nextStackLeft;
 
   w = Math.max(80, w);
   h = Math.max(80, h);
-  const key = w + 'x' + h;
-  if (key === lastFitKey) return;
+  const key = w + 'x' + h + '@' + nextStackLeft;
+  if (key === lastFitKey && dx === 0) return;
   lastFitKey = key;
-  window.petAPI.resized(w, h);
+  window.petAPI.resized(w, h, dx);
 }
 
 window.requestPetFit = requestPetFit;
+
+function resizePetVisual() {
+  const naturalH = img.naturalHeight;
+  const naturalW = img.naturalWidth;
+  if (!naturalH) return;
+  const h = Math.max(180, Math.min(720, displayHeight || 420));
+  const scale = h / naturalH;
+  const logicW = Math.max(1, Math.round(naturalW * scale));
+  img.style.width = logicW + 'px';
+  img.style.height = h + 'px';
+  stopBreath();
+  lastFitKey = '';
+  requestPetFit();
+}
 
 function applyCharacter() {
   const ch = character || roster[index];
   if (!ch) return;
   const url = ch.petUrl || (roster[index] && roster[index].petUrl);
   if (!url) return;
-  img.onload = () => {
-    const naturalH = img.naturalHeight;
-    const naturalW = img.naturalWidth;
-    if (!naturalH) return;
-    const h = Math.max(180, Math.min(720, displayHeight || 420));
-    const scale = h / naturalH;
-    const logicW = Math.max(1, Math.round(naturalW * scale));
-    const logicH = h;
-    img.style.width = logicW + 'px';
-    img.style.height = logicH + 'px';
-    stopBreath();
-    lastFitKey = '';
-    requestPetFit();
-  };
-  img.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+
+  if (url !== lastUrl) {
+    lastUrl = url;
+    img.style.opacity = '0';
+    img.onload = () => {
+      resizePetVisual();
+      requestAnimationFrame(() => {
+        img.style.opacity = '1';
+      });
+    };
+    img.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+  } else {
+    resizePetVisual();
+  }
+
   const name = ch.name || (roster[index] && roster[index].name) || '';
   const title = ch.variantLabel || ch.title || '';
   document.title = '桌宠 · ' + name + (title ? ' · ' + title : '');
@@ -108,11 +142,11 @@ function applyCharacter() {
 }
 
 function startBreath() {
-  if (dragOrigin || breathing || sealVisible()) return;
+  if (dragOrigin || breathing) return;
   breathing = true;
   breathPhase = 0;
   const tick = () => {
-    if (!breathing || dragOrigin || sealVisible()) {
+    if (!breathing || dragOrigin) {
       stopBreath();
       return;
     }
@@ -122,7 +156,6 @@ function startBreath() {
       return;
     }
     const dy = Math.round(Math.sin(breathPhase) * 4);
-    // Move sprite + dock together so breath never peels the dock off
     petStack.style.transform = `translate3d(0, ${dy}px, 0)`;
     breathRaf = requestAnimationFrame(tick);
   };
@@ -145,6 +178,7 @@ function showDock() {
 function scheduleHideDock() {
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {
+    if (panelVisible()) return;
     dock.classList.remove('show');
     if (!window.petAPI || typeof window.petAPI.setIgnoreMouse !== 'function') return;
     if (clickThroughMode) window.petAPI.setIgnoreMouse(true);
@@ -155,8 +189,8 @@ function scheduleHideDock() {
 function hotElement(e) {
   const el = document.elementFromPoint(e.clientX, e.clientY);
   if (!el || !el.closest) return null;
-  if (el.closest('#slip')) return 'slip';
-  if (el.closest('#sealWrap')) return 'seal';
+  if (el.closest('#panel')) return 'panel';
+  if (el.closest('#pomoPill')) return 'pill';
   if (el.closest('#dock')) return 'dock';
   if (el.closest('#pet')) return 'pet';
   return null;
@@ -167,10 +201,9 @@ function updateHot(e) {
   const hot = hotElement(e);
   if (hot !== lastHot && window.petAPI && typeof window.petAPI.setIgnoreMouse === 'function') {
     lastHot = hot;
-    // Empty paper around the sprite passes the click through. The pet, dock, and 笺 do not.
     window.petAPI.setIgnoreMouse(!hot, { transparent: true });
   }
-  const onFigure = hot === 'pet' || hot === 'dock' || hot === 'seal';
+  const onFigure = hot === 'pet' || hot === 'dock' || hot === 'pill';
   if (onFigure) {
     overPet = true;
     showDock();
@@ -187,7 +220,9 @@ function onState(data) {
   displayHeight = data.displayHeight || 420;
   character = data.character || null;
   clickThroughMode = !!data.clickThrough;
+  document.documentElement.dataset.theme = data.theme === 'paper' ? 'paper' : 'ink';
   applyCharacter();
+  if (typeof window.onPetThemeChange === 'function') window.onPetThemeChange();
 }
 
 window.petAPI.getState().then(onState);
@@ -252,6 +287,20 @@ window.addEventListener('mouseup', () => {
   }
 });
 
+window.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey) return;
+  if (!e.target || !e.target.closest || !e.target.closest('#petStack')) return;
+  e.preventDefault();
+  const step = e.deltaY < 0 ? 20 : -20;
+  const next = Math.max(180, Math.min(720, Math.round((displayHeight || 420) + step)));
+  if (next === displayHeight) return;
+  displayHeight = next;
+  resizePetVisual();
+  if (window.petAPI && typeof window.petAPI.setHeight === 'function') {
+    window.petAPI.setHeight(next);
+  }
+}, { passive: false });
+
 window.addEventListener('contextmenu', (e) => {
   if (e.target && e.target.closest && e.target.closest('input, textarea')) return;
   e.preventDefault();
@@ -265,7 +314,7 @@ window.addEventListener('dblclick', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.target && e.target.closest && e.target.closest('#slip, #sealWrap, input, textarea')) return;
+  if (e.target && e.target.closest && e.target.closest('#panel, #pomoPill, input, textarea')) return;
   if (e.key === 'ArrowRight' || e.key === ' ') {
     e.preventDefault();
     window.petAPI.next();
@@ -289,11 +338,6 @@ dockVariant.addEventListener('click', (e) => {
 dockManage.addEventListener('click', (e) => {
   e.stopPropagation();
   window.petAPI.openManager();
-});
-
-dockGrok.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (window.petAPI && window.petAPI.openGrok) window.petAPI.openGrok();
 });
 
 if (document.fonts && document.fonts.ready) {

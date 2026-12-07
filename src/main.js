@@ -21,6 +21,8 @@ const { spawn, execSync, execFile } = require('child_process');
 const toolsLogic = require('./tools-logic');
 const hardware = require('./hardware');
 const displays = require('./displays');
+const agents = require('./agents');
+const formatStats = require('./format-stats');
 
 const DEFAULT_HEIGHT = 420;
 const DEFAULT_HOTKEY = 'Alt+Super+P';
@@ -165,6 +167,11 @@ let suppressPersist = false;
 /** @type {Record<string, {ox:number, oy:number, scale:number}>} */
 let avatarCrops = {};
 let grokBotUri = DEFAULT_GROK_BOT_URI;
+let theme = 'ink';
+/** @type {string[]} */
+let favorites = [];
+/** @type {Record<string, {target?: string}>} */
+let agentConfigs = {};
 
 function toAssetUrl(absPath) {
   return pathToFileURL(absPath).href;
@@ -266,6 +273,9 @@ function defaultSettings() {
     position: null,
     avatarCrops: {},
     grokBotUri: DEFAULT_GROK_BOT_URI,
+    theme: 'ink',
+    favorites: [],
+    agentConfigs: {},
   };
 }
 
@@ -299,6 +309,9 @@ function saveSettings() {
       position,
       avatarCrops,
       grokBotUri: normalizeGrokBotUri(grokBotUri),
+      theme,
+      favorites,
+      agentConfigs,
     };
     fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
     fs.writeFileSync(settingsPath(), JSON.stringify(data, null, 2), 'utf8');
@@ -315,6 +328,11 @@ function applySettings(s) {
   hotkey = s.hotkey || DEFAULT_HOTKEY;
   currentVariant = Math.max(0, Number(s.variantIndex) || 0);
   avatarCrops = (s.avatarCrops && typeof s.avatarCrops === 'object') ? s.avatarCrops : {};
+  theme = s.theme === 'paper' ? 'paper' : 'ink';
+  favorites = Array.isArray(s.favorites)
+    ? Array.from(new Set(s.favorites.filter((x) => typeof x === 'string' && x)))
+    : [];
+  agentConfigs = agents.normalizeSavedAgentConfigs(s.agentConfigs);
   // Prefer grokBotUri; fall back to legacy grokUrl only if it is already a grokbot: link
   if (typeof s.grokBotUri === 'string' && s.grokBotUri.trim()) {
     grokBotUri = normalizeGrokBotUri(s.grokBotUri);
@@ -375,6 +393,9 @@ function publicState() {
     hotkey: activeHotkey || hotkey,
     avatarCrops,
     grokBotUri,
+    theme,
+    favorites,
+    agents: agents.mergeAgentConfigs(agentConfigs),
     character: ch
       ? {
           id: ch.id,
@@ -473,18 +494,18 @@ function createPetWindow(savedPos) {
 
 function createManagerWindow() {
   const wa = screen.getPrimaryDisplay().workArea;
-  const w = 900;
-  const h = 720;
+  const w = 1080;
+  const h = 740;
   managerWin = new BrowserWindow({
     width: w,
     height: h,
-    minWidth: 760,
-    minHeight: 560,
+    minWidth: 880,
+    minHeight: 600,
     x: Math.round(wa.x + (wa.width - w) / 2),
     y: Math.round(wa.y + (wa.height - h) / 3),
     frame: false,
     title: '玄鉴仙族 · 角色库',
-    backgroundColor: '#141418',
+    backgroundColor: theme === 'paper' ? '#f5efe2' : '#0e0c0a',
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -591,48 +612,134 @@ function setClickThrough(v) {
   broadcast();
 }
 
-async function openGrokBot() {
-  const uri = normalizeGrokBotUri(grokBotUri);
-  grokBotUri = uri;
-  try {
-    await shell.openExternal(uri);
-    return { ok: true, via: 'protocol', uri };
-  } catch (err) {
-    console.warn('openExternal grokbot:// failed', err);
+function setTheme(v) {
+  theme = v === 'paper' ? 'paper' : 'ink';
+  if (managerWin && !managerWin.isDestroyed()) {
+    try { managerWin.setBackgroundColor(theme === 'paper' ? '#f5efe2' : '#0e0c0a'); } catch (_) {}
   }
-  if (process.platform === 'win32') {
-    const exe = findGrokBotExeWin();
-    if (exe) {
-      try {
-        spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
-        return { ok: true, via: 'exe', exe };
-      } catch (err2) {
-        console.warn('spawn Grok Bot.exe failed', err2);
-      }
+  broadcast();
+}
+
+function toggleFavorite(charId) {
+  if (!charId || typeof charId !== 'string') return;
+  if (favorites.includes(charId)) favorites = favorites.filter((id) => id !== charId);
+  else favorites = [...favorites, charId];
+  broadcast();
+}
+
+function openPetPanel(panelName) {
+  if (!panelName) return;
+  showPet();
+  if (petWin && !petWin.isDestroyed()) {
+    petWin.webContents.send('pet:open-panel', String(panelName));
+  }
+}
+
+function ensurePetOnScreen() {
+  if (!petWin || petWin.isDestroyed()) return;
+  try {
+    const b = petWin.getBounds();
+    const displaysList = screen.getAllDisplays();
+    let visibleArea = 0;
+    for (const d of displaysList) {
+      const wa = d.workArea;
+      const ix = Math.max(0, Math.min(b.x + b.width, wa.x + wa.width) - Math.max(b.x, wa.x));
+      const iy = Math.max(0, Math.min(b.y + b.height, wa.y + wa.height) - Math.max(b.y, wa.y));
+      visibleArea += ix * iy;
     }
+    if (visibleArea >= 400) return;
+    const wa = screen.getPrimaryDisplay().workArea;
+    const x = Math.max(wa.x, wa.x + wa.width - b.width - 24);
+    const y = Math.max(wa.y, wa.y + wa.height - b.height - 24);
+    petWin.setPosition(Math.round(x), Math.round(y));
+    saveSettings();
+  } catch (err) {
+    console.warn('ensurePetOnScreen failed', err);
   }
+}
+
+function getAnchorSide() {
+  if (!petWin || petWin.isDestroyed()) return 'left';
   try {
-    const win = managerWin && !managerWin.isDestroyed() ? managerWin : null;
-    await dialog.showMessageBox(win || undefined, {
-      type: 'warning',
-      title: '无法打开 Grok Bot',
-      message: '没有找到本机的 Grok Bot 应用。',
-      detail:
-        '请确认已安装 Grok Bot。Windows 上应注册 grokbot:// 协议，或存在\n' +
-        '%LOCALAPPDATA%\\Programs\\Grok Bot\\Grok Bot.exe',
-      buttons: ['知道了'],
-    });
-  } catch (_) {}
-  return { ok: false };
+    const b = petWin.getBounds();
+    const disp = screen.getDisplayMatching(b);
+    const wa = disp.workArea;
+    const centerX = b.x + b.width / 2;
+    return centerX > wa.x + wa.width / 2 ? 'left' : 'right';
+  } catch (_) {
+    return 'left';
+  }
+}
+
+async function launchAgentById(id) {
+  const cfg = agentConfigs[id] || {};
+  const res = await agents.launchAgent(id, cfg, {
+    platform: process.platform,
+    env: process.env,
+    existsSync: fs.existsSync,
+    openExternal: (u) => shell.openExternal(u),
+    openPath: (p) => shell.openPath(p),
+    spawn: (cmd, args, opts) => {
+      const child = spawn(cmd, args, opts);
+      child.unref();
+      return child;
+    },
+    execSync,
+  });
+  if (!res.ok && res.error) {
+    emitLine(res.error, false);
+  }
+  return res;
+}
+
+async function openGrokBot() {
+  return launchAgentById('bot');
+}
+
+function buildPomoMenuItems() {
+  const st = tools && tools.status;
+  const phaseLabel = tools && tools.phase === 'break' ? '休息' : '专注';
+  const rem = tools ? formatStats.formatClock(tools.remainingMs) : '25:00';
+  let toggleLabel = '开始专注';
+  if (st === 'running') toggleLabel = `暂停${phaseLabel} (${rem})`;
+  else if (st === 'paused') toggleLabel = `继续${phaseLabel} (${rem})`;
+  else if (st === 'ended') toggleLabel = tools.phase === 'focus' ? '开始休息' : '再专注';
+  const items = [
+    { label: toggleLabel, click: () => { handleToolsAction({ type: 'toggle' }); } },
+  ];
+  if (st === 'running' || st === 'paused') {
+    items.push({ label: '重置计时', click: () => { handleToolsAction({ type: 'restart' }); } });
+  }
+  items.push({ label: '打开番茄钟面板', click: () => openPetPanel('pomo') });
+  return items;
+}
+
+function buildAgentsMenuItems() {
+  return agents.defaultAgents().map((a) => ({
+    label: `${a.name}（${a.short}）`,
+    click: () => { launchAgentById(a.id); },
+  }));
 }
 
 function showPetContextMenu() {
   const menu = Menu.buildFromTemplate([
-    { label: '管理', click: () => showManager() },
-    { label: '打开 Grok Bot', click: () => { openGrokBot(); } },
-    { type: 'separator' },
+    { label: '备忘录', click: () => openPetPanel('memo') },
+    { label: '番茄钟', submenu: buildPomoMenuItems() },
     {
-      label: petVisible ? '隐藏' : '显示',
+      label: '显示模式',
+      submenu: [
+        { label: '主屏（仅外接）', click: () => { handleToolsAction({ type: 'display', mode: 'external' }); } },
+        { label: '双屏扩展', click: () => { handleToolsAction({ type: 'display', mode: 'extend' }); } },
+        { type: 'separator' },
+        { label: '性能与切屏面板', click: () => openPetPanel('desk') },
+      ],
+    },
+    { label: '打开 AI 助手', submenu: buildAgentsMenuItems() },
+    { type: 'separator' },
+    { label: '打开角色库', click: () => showManager() },
+    { label: '切换造型', click: () => nextVariant() },
+    {
+      label: petVisible ? '隐藏桌宠' : '显示桌宠',
       click: () => togglePet(),
     },
     { type: 'separator' },
@@ -664,33 +771,23 @@ function makeTrayIcon() {
   }
 }
 
-function updateTray() {
-  if (!tray) return;
-  const ch = roster[currentIndex];
-  const v = currentVariantObj();
-  const tip = ch
-    ? `玄鉴仙族 · ${ch.name}${v && v.label ? ' · ' + v.label : ''}`
-    : '玄鉴仙族 · 虚拟宠物';
-  tray.setToolTip(tip);
-  const icon = makeTrayIcon();
-  if (!icon.isEmpty()) tray.setImage(icon);
-}
+let lastTrayMenuSig = '';
 
-function createTray() {
-  let icon = makeTrayIcon();
-  if (icon.isEmpty()) {
-    const p = path.join(__dirname, '..', 'build', 'icon.png');
-    if (fs.existsSync(p)) icon = nativeImage.createFromPath(p);
-  }
-  tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
-  tray.setToolTip('玄鉴仙族 · 虚拟宠物');
-  const menu = Menu.buildFromTemplate([
+function buildTrayMenu() {
+  return Menu.buildFromTemplate([
     { label: '打开角色库', click: () => showManager() },
+    { label: '备忘录', click: () => openPetPanel('memo') },
+    { label: '番茄钟', submenu: buildPomoMenuItems() },
+    {
+      label: '显示模式',
+      submenu: [
+        { label: '主屏（仅外接）', click: () => { handleToolsAction({ type: 'display', mode: 'external' }); } },
+        { label: '双屏扩展', click: () => { handleToolsAction({ type: 'display', mode: 'extend' }); } },
+      ],
+    },
+    { label: '打开 AI 助手', submenu: buildAgentsMenuItems() },
     { type: 'separator' },
-    { label: '显示桌宠', click: () => showPet() },
-    { label: '隐藏桌宠', click: () => hidePet() },
-    { label: '显示/隐藏桌宠', click: () => togglePet() },
-    { type: 'separator' },
+    { label: petVisible ? '隐藏桌宠' : '显示桌宠', click: () => togglePet() },
     { label: '切换造型', click: () => nextVariant() },
     { label: '上一个角色', click: () => setCharacter(currentIndex - 1, 0) },
     { label: '下一个角色', click: () => setCharacter(currentIndex + 1, 0) },
@@ -703,7 +800,38 @@ function createTray() {
       },
     },
   ]);
-  tray.setContextMenu(menu);
+}
+
+function updateTrayMenu(force) {
+  if (!tray) return;
+  const sig = `${petVisible ? 1 : 0}:${tools ? tools.status : 'idle'}:${tools ? tools.phase : 'focus'}`;
+  if (!force && sig === lastTrayMenuSig) return;
+  lastTrayMenuSig = sig;
+  tray.setContextMenu(buildTrayMenu());
+}
+
+function updateTray() {
+  if (!tray) return;
+  const ch = roster[currentIndex];
+  const v = currentVariantObj();
+  const tip = ch
+    ? `玄鉴仙族 · ${ch.name}${v && v.label ? ' · ' + v.label : ''}`
+    : '玄鉴仙族 · 虚拟宠物';
+  tray.setToolTip(tip);
+  const icon = makeTrayIcon();
+  if (!icon.isEmpty()) tray.setImage(icon);
+  updateTrayMenu(true);
+}
+
+function createTray() {
+  let icon = makeTrayIcon();
+  if (icon.isEmpty()) {
+    const p = path.join(__dirname, '..', 'build', 'icon.png');
+    if (fs.existsSync(p)) icon = nativeImage.createFromPath(p);
+  }
+  tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
+  tray.setToolTip('玄鉴仙族 · 虚拟宠物');
+  updateTrayMenu(true);
   tray.on('click', () => showManager());
   tray.on('double-click', () => focusPet());
 }
@@ -736,11 +864,13 @@ function registerIpc() {
   ipcMain.on('pet:context-menu', () => showPetContextMenu());
   ipcMain.on('pet:hide', () => hidePet());
   ipcMain.on('pet:next-variant', () => nextVariant());
-  ipcMain.on('pet:resized', (_e, { width, height }) => {
-    if (!petWin || petWin.isDestroyed()) return;
-    const w = Math.max(80, Math.round(width));
-    const h = Math.max(80, Math.round(height));
+  ipcMain.on('pet:resized', (_e, payload) => {
+    if (!petWin || petWin.isDestroyed() || !payload) return;
+    const w = Math.max(80, Math.round(payload.width || 80));
+    const h = Math.max(80, Math.round(payload.height || 80));
+    const dx = Number.isFinite(payload.dx) ? Math.round(payload.dx) : 0;
     let [x, y] = petWin.getPosition();
+    if (dx) x += dx;
     const display = screen.getDisplayMatching({ x, y, width: w, height: h });
     const wa = display.workArea;
     if (x + w > wa.x + wa.width) x = Math.max(wa.x, wa.x + wa.width - w);
@@ -749,6 +879,7 @@ function registerIpc() {
     if (y < wa.y) y = wa.y;
     petWin.setBounds({ x, y, width: w, height: h }, false);
   });
+  ipcMain.handle('pet:get-anchor-side', () => getAnchorSide());
   ipcMain.on('pet:drag', (_e, { dx, dy }) => {
     if (!petWin || petWin.isDestroyed()) return;
     const [x, y] = petWin.getPosition();
@@ -775,6 +906,43 @@ function registerIpc() {
   ipcMain.on('manager:set-height', (_e, h) => setDisplayHeight(h));
   ipcMain.on('manager:set-always-on-top', (_e, v) => setAlwaysOnTop(v));
   ipcMain.on('manager:set-click-through', (_e, v) => setClickThrough(v));
+  ipcMain.on('manager:set-theme', (_e, v) => setTheme(v));
+  ipcMain.on('manager:toggle-favorite', (_e, charId) => toggleFavorite(charId));
+  ipcMain.handle('manager:set-hotkey', (_e, nextAccel) => {
+    const accel = String(nextAccel || '').trim();
+    if (!accel) return { ok: false, hotkey: activeHotkey || hotkey, error: '热键不能为空' };
+    const prev = activeHotkey || hotkey;
+    globalShortcut.unregisterAll();
+    try {
+      const ok = globalShortcut.register(accel, () => focusPet());
+      if (ok) {
+        hotkey = accel;
+        activeHotkey = accel;
+        broadcast();
+        return { ok: true, hotkey: accel };
+      }
+    } catch (_) {}
+    if (prev) {
+      try {
+        if (globalShortcut.register(prev, () => focusPet())) activeHotkey = prev;
+      } catch (_) {}
+    }
+    return { ok: false, hotkey: activeHotkey || hotkey, error: '该热键已被系统或其它程序占用' };
+  });
+  ipcMain.handle('app:open-agent', (_e, id) => launchAgentById(id));
+  ipcMain.handle('manager:save-agent-config', (_e, payload) => {
+    const id = payload && typeof payload.id === 'string' ? payload.id.trim() : '';
+    if (!agents.AGENT_DEFS.some((a) => a.id === id)) {
+      return { ok: false, error: '未知助手' };
+    }
+    const target = payload && typeof payload.target === 'string' ? payload.target.trim() : '';
+    const next = { ...agentConfigs };
+    if (target) next[id] = { target };
+    else delete next[id];
+    agentConfigs = agents.normalizeSavedAgentConfigs(next);
+    broadcast();
+    return { ok: true, agents: agents.mergeAgentConfigs(agentConfigs) };
+  });
   ipcMain.on('pet:set-ignore', (_e, ignore, meta) => {
     if (!petWin || petWin.isDestroyed()) return;
     const transparent = !!(meta && meta.transparent);
@@ -1001,6 +1169,7 @@ function broadcastTools() {
   const view = presentTools();
   shownToolsSig = toolsSignature();
   if (petWin && !petWin.isDestroyed()) petWin.webContents.send('tools:state', view);
+  updateTrayMenu(false);
   return view;
 }
 
@@ -1212,9 +1381,18 @@ function startDeskTools() {
     }
   }, 1500);
 
-  screen.on('display-added', broadcastTools);
-  screen.on('display-removed', broadcastTools);
-  screen.on('display-metrics-changed', broadcastTools);
+  screen.on('display-added', () => {
+    broadcastTools();
+    ensurePetOnScreen();
+  });
+  screen.on('display-removed', () => {
+    broadcastTools();
+    ensurePetOnScreen();
+  });
+  screen.on('display-metrics-changed', () => {
+    broadcastTools();
+    ensurePetOnScreen();
+  });
 }
 
 function stopDeskTools() {

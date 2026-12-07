@@ -2,34 +2,48 @@
 
 (function () {
   const F = window.XJFormat;
-  const slip = document.getElementById('slip');
-  const sealWrap = document.getElementById('sealWrap');
-  const seal = document.getElementById('seal');
-  const sealTime = document.getElementById('sealTime');
+  const panel = document.getElementById('panel');
+  const pomoPill = document.getElementById('pomoPill');
+  const pillTime = document.getElementById('pillTime');
+  const pillToggle = document.getElementById('pillToggle');
+  const pillExpand = document.getElementById('pillExpand');
+  const pillProgressBar = document.getElementById('pillProgressBar');
   const lineEl = document.getElementById('line');
+
   const digits = document.getElementById('digits');
   const digitsInput = document.getElementById('digitsInput');
   const labelFocus = document.getElementById('labelFocus');
   const labelBreak = document.getElementById('labelBreak');
+  const pomoProgressBar = document.getElementById('pomoProgressBar');
   const pomoAction = document.getElementById('pomoAction');
+  const pomoActionText = document.getElementById('pomoActionText');
   const pomoRestart = document.getElementById('pomoRestart');
-  const colPomo = document.getElementById('colPomo');
+  const pomoMinimize = document.getElementById('pomoMinimize');
+  const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
+
+  const dockMemo = document.getElementById('dockMemo');
+  const memoCount = document.getElementById('memoCount');
   const taskList = document.getElementById('taskList');
   const taskForm = document.getElementById('taskForm');
   const taskAdd = document.getElementById('taskAdd');
+  const taskAddHead = document.getElementById('taskAddHead');
   const taskError = document.getElementById('taskError');
+
   const sealInternal = document.getElementById('sealInternal');
   const sealExtend = document.getElementById('sealExtend');
 
+  const dockPanelBtns = Array.from(document.querySelectorAll('.dock-btn[data-panel]'));
+  const agentItems = Array.from(document.querySelectorAll('.agent-item[data-agent]'));
+
   let state = null;
-  let mode = 'collapsed';
-  let memoReturn = 'collapsed';
+  let activePanel = null; // null | 'pomo' | 'memo' | 'desk' | 'agents'
   let viewing = 'focus';
   let editing = false;
   let editingWhich = 'focus';
   let formMode = null;
   let taskSig = '';
   const history = { cpu: [], mem: [], gpu: [], net: [] };
+  let lastHwSample = null;
   const lineQueue = [];
   let lineTimer = 0;
   let fitQueued = false;
@@ -43,32 +57,51 @@
     });
   }
 
-  function focusSession(s) {
-    return !!(s && s.phase === 'focus' && (s.status === 'running' || s.status === 'paused'));
+  async function openPanel(name) {
+    if (!name) {
+      closePanel();
+      return;
+    }
+    const wasHidden = !activePanel;
+    if (wasHidden && window.petAPI && typeof window.petAPI.getAnchorSide === 'function') {
+      try {
+        const side = await window.petAPI.getAnchorSide();
+        if (typeof window.setPetPanelSide === 'function') window.setPetPanelSide(side);
+      } catch (_) {}
+    }
+    activePanel = name;
+    render();
   }
 
-  function syncMode(prev, next) {
-    const nowFocus = focusSession(next);
-    const wasFocus = focusSession(prev);
-    if (nowFocus && !wasFocus && mode !== 'memo') mode = 'seal';
-    if (!nowFocus && mode === 'seal') mode = 'collapsed';
-    if (nowFocus && mode === 'collapsed') mode = 'seal';
+  function closePanel() {
+    if (editing) closeEditor(false);
+    if (formMode) closeForm();
+    activePanel = null;
+    if (typeof window.setPetPanelSide === 'function') window.setPetPanelSide(null);
+    render();
+  }
+
+  function togglePanel(name) {
+    if (activePanel === name) closePanel();
+    else openPanel(name);
   }
 
   function applyChrome() {
-    const session = focusSession(state);
-    if (mode === 'seal' && !session) mode = 'collapsed';
-    slip.hidden = mode === 'seal';
-    slip.classList.toggle('is-collapsed', mode === 'collapsed');
-    slip.classList.toggle('is-expanded', mode === 'expanded');
-    slip.classList.toggle('is-memo', mode === 'memo');
-    sealWrap.hidden = mode !== 'seal';
-    const active = state && state.displays ? state.displays.active : 'internal';
-    const cinnabarSeal = mode === 'expanded';
-    sealInternal.classList.toggle('is-cinnabar', cinnabarSeal && active === 'external');
-    sealInternal.classList.toggle('hollow', !(cinnabarSeal && active === 'external'));
-    sealExtend.classList.toggle('is-cinnabar', cinnabarSeal && active === 'extend');
-    sealExtend.classList.toggle('hollow', !(cinnabarSeal && active === 'extend'));
+    panel.hidden = !activePanel;
+    panel.dataset.view = activePanel || '';
+
+    dockPanelBtns.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.panel === activePanel);
+    });
+
+    const active = state && state.displays ? state.displays.active : null;
+    sealInternal.classList.toggle('is-cinnabar', active === 'external');
+    sealInternal.classList.toggle('hollow', active !== 'external');
+    sealExtend.classList.toggle('is-cinnabar', active === 'extend');
+    sealExtend.classList.toggle('hollow', active !== 'extend');
+
+    const inRound = !!(state && (state.status === 'running' || state.status === 'paused'));
+    pomoPill.hidden = !inRound || activePanel === 'pomo';
   }
 
   function displayWhich() {
@@ -81,15 +114,6 @@
   function minutesOf(which) {
     if (!state) return which === 'break' ? 5 : 25;
     return which === 'break' ? state.breakMinutes : state.focusMinutes;
-  }
-
-  function liveClock() {
-    if (!state) return F.formatMinutes(25);
-    if (state.status === 'running' || state.status === 'paused') return F.formatClock(state.remainingMs);
-    if (state.status === 'ended') return '00:00';
-    if (state.armed === 'break') return F.formatMinutes(state.breakMinutes);
-    if (state.armed === 'focus') return F.formatMinutes(state.focusMinutes);
-    return F.formatMinutes(state.focusMinutes);
   }
 
   function digitText() {
@@ -109,6 +133,14 @@
     return state.phase === 'focus' ? '开始休息' : '再专注';
   }
 
+  function progressRatio() {
+    if (!state) return 0;
+    if (state.status === 'ended') return 1;
+    if (state.status !== 'running' && state.status !== 'paused') return 0;
+    const totalMs = Math.max(1, minutesOf(state.phase === 'break' ? 'break' : 'focus') * 60000);
+    return Math.min(1, Math.max(0, (totalMs - state.remainingMs) / totalMs));
+  }
+
   function renderPomo() {
     const which = displayWhich();
     labelFocus.classList.toggle('is-current', which === 'focus');
@@ -116,22 +148,54 @@
     if (!editing) digits.textContent = digitText();
     digits.hidden = editing;
     digitsInput.hidden = !editing;
-    pomoAction.textContent = actionText();
+
+    pomoActionText.textContent = actionText();
+    pomoAction.dataset.running = state && state.status === 'running' ? '1' : '0';
+
     const inRound = !!(state && (state.status === 'running' || state.status === 'paused'));
     pomoRestart.hidden = !inRound;
-    colPomo.textContent = liveClock();
-    sealTime.textContent = state && (state.status === 'running' || state.status === 'paused')
-      ? F.formatClock(state.remainingMs)
-      : digitText();
-    seal.dataset.paused = state && state.status === 'paused' ? '1' : '0';
+    pomoMinimize.hidden = !inRound;
+
+    const currentMin = minutesOf(which);
+    presetBtns.forEach((b) => {
+      b.classList.toggle('is-active', Number(b.dataset.min) === currentMin);
+    });
+
+    const pct = (progressRatio() * 100).toFixed(1) + '%';
+    pomoProgressBar.style.width = pct;
+    pillProgressBar.style.width = pct;
+
+    const clockText = state && inRound ? F.formatClock(state.remainingMs) : digitText();
+    pillTime.textContent = clockText;
+    pomoPill.dataset.phase = state && state.phase === 'break' ? 'break' : 'focus';
+    pomoPill.dataset.paused = state && state.status === 'paused' ? '1' : '0';
   }
 
   function taskSignature(tasks) {
     return (tasks || []).map((t) => [t.id, t.dueAt, t.text, t.overdue ? 1 : 0].join('|')).join('\n');
   }
 
+  function makeTrashSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    const l1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l1.setAttribute('x1', '6'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '18'); l1.setAttribute('y2', '18');
+    const l2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l2.setAttribute('x1', '18'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '6'); l2.setAttribute('y2', '18');
+    svg.append(l1, l2);
+    return svg;
+  }
+
   function renderTasks() {
     const tasks = (state && state.tasks) || [];
+    const hasTasks = tasks.length > 0;
+    if (dockMemo) dockMemo.dataset.hasTasks = hasTasks ? '1' : '0';
+    if (memoCount) memoCount.textContent = String(tasks.length);
+
     const sig = taskSignature(tasks);
     if (sig === taskSig) return;
     taskSig = sig;
@@ -141,7 +205,7 @@
     if (!tasks.length) {
       const li = document.createElement('li');
       li.className = 'task-empty';
-      li.textContent = '尚无备忘';
+      li.textContent = '尚无备忘事项';
       taskList.appendChild(li);
     } else {
       tasks.forEach((task) => {
@@ -151,6 +215,7 @@
         tick.type = 'button';
         tick.className = 'tick';
         tick.setAttribute('aria-label', '完成');
+        tick.title = '标记完成';
         tick.addEventListener('mousedown', (e) => e.stopPropagation());
         tick.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -163,7 +228,7 @@
         text.type = 'button';
         text.className = 'task-text';
         text.textContent = task.text;
-        text.title = task.text;
+        text.title = task.text + '（点击编辑）';
         text.addEventListener('click', (e) => {
           e.stopPropagation();
           openForm(task);
@@ -171,16 +236,14 @@
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'task-del';
-        del.textContent = '删';
+        del.title = '删除';
+        del.appendChild(makeTrashSvg());
         del.addEventListener('mousedown', (e) => e.stopPropagation());
         del.addEventListener('click', (e) => {
           e.stopPropagation();
           act({ type: 'delete-task', id: task.id });
         });
-        li.appendChild(tick);
-        li.appendChild(time);
-        li.appendChild(text);
-        li.appendChild(del);
+        li.append(tick, time, text, del);
         taskList.appendChild(li);
       });
     }
@@ -202,14 +265,13 @@
     }
     if (next.armed === 'focus' || next.armed === 'break') viewing = next.armed;
     state = next;
-    syncMode(prev, next);
     render();
   }
 
   function errorText(code) {
-    if (code === 'bad-when') return '日期或时刻未合';
-    if (code === 'bad-text') return '请写一句';
-    if (code === 'bad-minutes') return '分钟未合';
+    if (code === 'bad-when') return '日期或时刻格式有误（如 2026-12-08 / 19:30）';
+    if (code === 'bad-text') return '请填写备忘内容';
+    if (code === 'bad-minutes') return '分钟数应在 1–180 之间';
     return '';
   }
 
@@ -244,8 +306,7 @@
     document.getElementById('taskDate').value = seed.date || '';
     document.getElementById('taskTime').value = seed.time || '';
     document.getElementById('taskText').value = seed.text || '';
-    document.getElementById('formKicker').textContent = task ? '改一句' : '添一笔';
-    document.getElementById('taskSave').textContent = '记下';
+    document.getElementById('formKicker').textContent = task ? '编辑备忘' : '添一笔';
     taskError.hidden = true;
     taskForm.hidden = false;
     taskAdd.hidden = true;
@@ -253,19 +314,6 @@
     queueFit();
     const focusEl = task ? document.getElementById('taskText') : document.getElementById('taskDate');
     if (focusEl) focusEl.focus();
-  }
-
-  function openMemo(from) {
-    memoReturn = from === 'expanded' ? 'expanded' : 'collapsed';
-    mode = 'memo';
-    render();
-  }
-
-  function closeMemo() {
-    mode = memoReturn === 'expanded' ? 'expanded' : 'collapsed';
-    if (focusSession(state) && mode !== 'expanded') mode = 'seal';
-    closeForm();
-    render();
   }
 
   function closeForm() {
@@ -329,9 +377,14 @@
     if (arr.length > 36) arr.shift();
   }
 
+  function sparkColor() {
+    const c = getComputedStyle(document.documentElement).getPropertyValue('--p-spark').trim();
+    return c || 'rgba(214, 182, 118, 0.65)';
+  }
+
   function sparkline(values, pct) {
-    const w = 36;
-    const h = 12;
+    const w = 40;
+    const h = 13;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     svg.setAttribute('width', String(w));
@@ -339,7 +392,7 @@
     svg.setAttribute('aria-hidden', 'true');
     const nums = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
     if (nums.length < 2) return svg;
-    const min = pct ? 0 : 0;
+    const min = 0;
     const max = pct ? 100 : Math.max.apply(null, nums.concat([1]));
     const span = max - min || 1;
     const pts = [];
@@ -353,22 +406,31 @@
     const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
     pl.setAttribute('points', pts.join(' '));
     pl.setAttribute('fill', 'none');
-    pl.setAttribute('stroke', 'rgba(44,38,31,0.55)');
-    pl.setAttribute('stroke-width', '1');
-    pl.setAttribute('stroke-linejoin', 'miter');
-    pl.setAttribute('stroke-linecap', 'square');
+    pl.setAttribute('stroke', sparkColor());
+    pl.setAttribute('stroke-width', '1.15');
+    pl.setAttribute('stroke-linejoin', 'round');
+    pl.setAttribute('stroke-linecap', 'round');
     svg.appendChild(pl);
     return svg;
   }
 
   function paintSpark(id, values, pct) {
     const host = document.getElementById(id);
+    if (!host) return;
     host.textContent = '';
     host.appendChild(sparkline(values, pct));
   }
 
+  function renderSparks() {
+    paintSpark('sparkCpu', history.cpu, true);
+    paintSpark('sparkMem', history.mem, true);
+    paintSpark('sparkGpu', history.gpu, true);
+    paintSpark('sparkNet', history.net, false);
+  }
+
   function onHardware(sample) {
     if (!sample) return;
+    lastHwSample = sample;
     const cpu = Number.isFinite(sample.cpu) ? sample.cpu : null;
     const mem = Number.isFinite(sample.mem) ? sample.mem : null;
     const gpu = Number.isFinite(sample.gpu) ? sample.gpu : null;
@@ -382,45 +444,45 @@
     document.getElementById('hwMem').textContent = F.formatPercent(mem);
     document.getElementById('hwGpu').textContent = gpu == null ? '读不到' : F.formatPercent(gpu);
     document.getElementById('hwNet').textContent = F.formatNet(up, down);
-    paintSpark('sparkCpu', history.cpu, true);
-    paintSpark('sparkMem', history.mem, true);
-    paintSpark('sparkGpu', history.gpu, true);
-    paintSpark('sparkNet', history.net, false);
+    renderSparks();
   }
 
-  slip.addEventListener('mousedown', (e) => e.stopPropagation());
-  sealWrap.addEventListener('mousedown', (e) => e.stopPropagation());
-  slip.addEventListener('dblclick', (e) => e.stopPropagation());
-  sealWrap.addEventListener('dblclick', (e) => e.stopPropagation());
+  window.onPetThemeChange = function () {
+    if (lastHwSample) renderSparks();
+  };
 
-  document.querySelector('.slip-collapsed').addEventListener('click', (e) => {
-    if (e.target.closest('#colPomo, #memoOpenCollapsed')) return;
-    mode = 'expanded';
-    render();
-  });
+  panel.addEventListener('mousedown', (e) => e.stopPropagation());
+  pomoPill.addEventListener('mousedown', (e) => e.stopPropagation());
+  panel.addEventListener('dblclick', (e) => e.stopPropagation());
+  pomoPill.addEventListener('dblclick', (e) => e.stopPropagation());
 
-  document.getElementById('memoOpenCollapsed').addEventListener('click', (e) => {
-    e.stopPropagation();
-    openMemo('collapsed');
-  });
-  document.getElementById('memoOpen').addEventListener('click', (e) => {
-    e.stopPropagation();
-    openMemo('expanded');
-  });
-  document.getElementById('memoClose').addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeMemo();
+  dockPanelBtns.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePanel(btn.dataset.panel);
+    });
   });
 
-  colPomo.addEventListener('click', (e) => {
+  document.querySelectorAll('[data-close-panel]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePanel();
+    });
+  });
+
+  pillToggle.addEventListener('click', (e) => {
     e.stopPropagation();
     act({ type: 'toggle' });
   });
 
-  document.getElementById('collapseBtn').addEventListener('click', (e) => {
+  pillExpand.addEventListener('click', (e) => {
     e.stopPropagation();
-    mode = focusSession(state) ? 'seal' : 'collapsed';
-    render();
+    openPanel('pomo');
+  });
+
+  pomoMinimize.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closePanel();
   });
 
   labelFocus.addEventListener('click', () => {
@@ -428,6 +490,7 @@
     if (state && (state.status === 'running' || state.status === 'paused')) openEditor('focus');
     else renderPomo();
   });
+
   labelBreak.addEventListener('click', () => {
     viewing = 'break';
     if (state && (state.status === 'running' || state.status === 'paused')) openEditor('break');
@@ -438,6 +501,7 @@
     e.stopPropagation();
     openEditor(displayWhich());
   });
+
   digitsInput.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Enter') {
@@ -448,47 +512,47 @@
       closeEditor(false);
     }
   });
+
   digitsInput.addEventListener('blur', () => {
     if (editing) closeEditor(false);
+  });
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mins = Number(btn.dataset.min);
+      if (!Number.isFinite(mins) || mins < 1) return;
+      act({ type: 'set-minutes', which: displayWhich(), minutes: mins });
+    });
   });
 
   pomoAction.addEventListener('click', (e) => {
     e.stopPropagation();
     act({ type: 'toggle' });
   });
+
   pomoRestart.addEventListener('click', (e) => {
     e.stopPropagation();
     act({ type: 'restart' });
-  });
-
-  let sealTimer = 0;
-  seal.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (sealTimer) {
-      clearTimeout(sealTimer);
-      sealTimer = 0;
-      mode = 'expanded';
-      render();
-      return;
-    }
-    sealTimer = window.setTimeout(() => {
-      sealTimer = 0;
-      act({ type: 'toggle' });
-    }, 260);
-  });
-  seal.addEventListener('dblclick', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
   });
 
   taskAdd.addEventListener('click', (e) => {
     e.stopPropagation();
     openForm(null);
   });
+
+  if (taskAddHead) {
+    taskAddHead.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openForm(null);
+    });
+  }
+
   document.getElementById('taskCancel').addEventListener('click', (e) => {
     e.stopPropagation();
     closeForm();
   });
+
   taskForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const date = document.getElementById('taskDate').value.trim();
@@ -506,27 +570,43 @@
     e.stopPropagation();
     act({ type: 'display', mode: 'external' });
   });
+
   sealExtend.addEventListener('click', (e) => {
     e.stopPropagation();
     act({ type: 'display', mode: 'extend' });
   });
 
-  ['slip', 'sealWrap', 'digitsInput', 'taskDate', 'taskTime', 'taskText'].forEach((id) => {
+  agentItems.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.agent;
+      if (window.petAPI && typeof window.petAPI.openAgent === 'function') {
+        window.petAPI.openAgent(id);
+      }
+      closePanel();
+    });
+  });
+
+  ['panel', 'pomoPill', 'digitsInput', 'taskDate', 'taskTime', 'taskText'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('keydown', (e) => e.stopPropagation());
   });
 
   function boot() {
-    slip.hidden = false;
     render();
-    if (!window.petAPI || typeof window.petAPI.getTools !== 'function') return;
-    window.petAPI.getTools().then(applyState).catch(() => {});
+    if (!window.petAPI) return;
+    if (typeof window.petAPI.getTools === 'function') {
+      window.petAPI.getTools().then(applyState).catch(() => {});
+    }
     if (typeof window.petAPI.onToolsState === 'function') window.petAPI.onToolsState(applyState);
     if (typeof window.petAPI.onToolsLine === 'function') {
       window.petAPI.onToolsLine((payload) => enqueueLine(payload && payload.text));
     }
     if (typeof window.petAPI.onHardware === 'function') window.petAPI.onHardware(onHardware);
+    if (typeof window.petAPI.onOpenPanel === 'function') {
+      window.petAPI.onOpenPanel((name) => openPanel(name));
+    }
   }
 
   boot();

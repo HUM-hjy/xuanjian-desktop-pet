@@ -148,10 +148,6 @@ html, body {
   color: #f5dea6;
 }
 
-.dock-btn.dock-accent {
-  color: #ead196;
-}
-
 :root[data-theme="paper"] .dock-btn {
   color: rgba(44, 38, 31, 0.82);
 }
@@ -166,10 +162,6 @@ html, body {
   background: rgba(166, 61, 52, 0.12);
   border-color: rgba(166, 61, 52, 0.45);
   color: #a63d34;
-}
-
-:root[data-theme="paper"] .dock-btn.dock-accent {
-  color: #8f6d31;
 }
 
 /* 备忘录有待办时的微弱圆点标记 */

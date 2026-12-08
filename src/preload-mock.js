@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld('petAPI', {
   resized() {}, drag() {}, next() {}, prev() {}, select() {}, setVariant() {},
   togglePet() {}, showPet() {}, hidePet() {}, setHeight() {}, setAlwaysOnTop() {},
   setClickThrough() {}, setIgnoreMouse() {}, minimizeManager() {}, quit() {},
+  isCursorOverPet: async () => false,
   setAvatarCrop() {}, clearAvatarCrop() {}, openGrok: async () => ({ ok: true }),
   setTheme(t) { STATE.theme = t === 'paper' ? 'paper' : 'ink'; emit('petState', STATE); emit('managerState', STATE); },
   toggleFavorite(id) {

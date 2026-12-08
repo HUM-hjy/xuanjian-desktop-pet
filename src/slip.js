@@ -78,6 +78,7 @@
     if (formMode) closeForm();
     activePanel = null;
     if (typeof window.setPetPanelSide === 'function') window.setPetPanelSide(null);
+    if (typeof window.scheduleHidePetDock === 'function') window.scheduleHidePetDock(450);
     render();
   }
 

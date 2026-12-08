@@ -16,6 +16,7 @@ let breathRaf = 0;
 let breathPhase = 0;
 let breathing = false;
 let hideTimer = null;
+let dockWatchTimer = null;
 let character = null;
 let lastFitKey = '';
 let lastHot = null;
@@ -162,6 +163,32 @@ function startBreath() {
   breathRaf = requestAnimationFrame(tick);
 }
 
+function stopDockWatch() {
+  if (dockWatchTimer) {
+    clearInterval(dockWatchTimer);
+    dockWatchTimer = null;
+  }
+}
+
+function startDockWatch() {
+  if (dockWatchTimer) return;
+  if (!window.petAPI || typeof window.petAPI.isCursorOverPet !== 'function') return;
+  dockWatchTimer = setInterval(() => {
+    if (!dock.classList.contains('show')) {
+      stopDockWatch();
+      return;
+    }
+    if (dragOrigin || panelVisible()) return;
+    window.petAPI.isCursorOverPet().then((inside) => {
+      if (!inside && !dragOrigin && !panelVisible() && dock.classList.contains('show')) {
+        overPet = false;
+        lastHot = null;
+        scheduleHideDock(180);
+      }
+    }).catch(() => {});
+  }, 400);
+}
+
 function showDock() {
   const wasHidden = dock.hidden || !dock.classList.contains('show');
   dock.hidden = false;
@@ -169,21 +196,33 @@ function showDock() {
   if (!dock.classList.contains('show')) {
     requestAnimationFrame(() => dock.classList.add('show'));
   }
+  startDockWatch();
   if (wasHidden) {
     lastFitKey = '';
     requestPetFit();
   }
 }
 
-function scheduleHideDock() {
+function scheduleHideDock(delayMs) {
+  const ms = (typeof delayMs === 'number' && Number.isFinite(delayMs)) ? delayMs : 550;
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {
-    if (panelVisible()) return;
+    if (panelVisible() || dragOrigin) return;
     dock.classList.remove('show');
+    stopDockWatch();
     if (!window.petAPI || typeof window.petAPI.setIgnoreMouse !== 'function') return;
     if (clickThroughMode) window.petAPI.setIgnoreMouse(true);
     else if (!lastHot) window.petAPI.setIgnoreMouse(true, { transparent: true });
-  }, 900);
+  }, ms);
+}
+
+window.scheduleHidePetDock = scheduleHideDock;
+
+function onPointerLeaveWindow() {
+  if (dragOrigin) return;
+  overPet = false;
+  lastHot = null;
+  scheduleHideDock(320);
 }
 
 function hotElement(e) {
@@ -325,7 +364,14 @@ window.addEventListener('keydown', (e) => {
 });
 
 dock.addEventListener('mouseenter', showDock);
-dock.addEventListener('mouseleave', scheduleHideDock);
+dock.addEventListener('mouseleave', () => scheduleHideDock());
+document.documentElement.addEventListener('mouseleave', onPointerLeaveWindow);
+window.addEventListener('mouseout', (e) => {
+  if (!e.relatedTarget) onPointerLeaveWindow();
+});
+window.addEventListener('blur', () => {
+  if (!panelVisible()) onPointerLeaveWindow();
+});
 
 dockToggle.addEventListener('click', (e) => {
   e.stopPropagation();

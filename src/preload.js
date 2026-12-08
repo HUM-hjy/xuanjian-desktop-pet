@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('petAPI', {
   setHotkey: (accel) => ipcRenderer.invoke('manager:set-hotkey', accel),
   minimizeManager: () => ipcRenderer.send('manager:minimize'),
   setIgnoreMouse: (ignore, meta) => ipcRenderer.send('pet:set-ignore', !!ignore, meta || null),
+  isCursorOverPet: () => ipcRenderer.invoke('pet:is-cursor-over'),
   getTools: () => ipcRenderer.invoke('tools:get'),
   onToolsState: (cb) => {
     const handler = (_e, data) => cb(data);

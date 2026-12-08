@@ -880,6 +880,16 @@ function registerIpc() {
     petWin.setBounds({ x, y, width: w, height: h }, false);
   });
   ipcMain.handle('pet:get-anchor-side', () => getAnchorSide());
+  ipcMain.handle('pet:is-cursor-over', () => {
+    if (!petWin || petWin.isDestroyed() || !petWin.isVisible()) return false;
+    try {
+      const pt = screen.getCursorScreenPoint();
+      const b = petWin.getBounds();
+      return pt.x >= b.x && pt.x <= b.x + b.width && pt.y >= b.y && pt.y <= b.y + b.height;
+    } catch (_) {
+      return false;
+    }
+  });
   ipcMain.on('pet:drag', (_e, { dx, dy }) => {
     if (!petWin || petWin.isDestroyed()) return;
     const [x, y] = petWin.getPosition();
